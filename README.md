@@ -2,53 +2,27 @@
 
 A Telegram Mini App clicker (Notcoin / Hamster style) with off-chain coins, built as a pnpm monorepo. Taps run through Redis; every coin balance is a row in a double-entry ledger in PostgreSQL.
 
-[Spec](docs/SPEC.md) · [Development](docs/development.md) · [Deploy](docs/deploy.md)
-
 ## Stack
 
 - **API:** Node, Express 5, TypeScript, grammY bot in the same process
 - **Data:** MongoDB (player profiles, tasks, clans, config), PostgreSQL + Drizzle ORM (coin ledger), Redis (taps, energy, pending coins, leaderboard)
 - **Frontends:** React 19, Vite, Tailwind v4, shadcn/ui, TanStack Query
 
-## Layout
+## Docs
 
-```text
-apps/
-  miniapp/   game Mini App
-  admin/     admin panel
-  api/       Express API + bot
-    src/modules/tap/          Redis token bucket, energy, flush into the ledger
-    src/modules/wallet/       earn / spend / balance on top of @tap/ledger
-    src/modules/leaderboard/  Redis sorted sets
-packages/
-  shared/    @tap/shared: Zod schemas, types, pure game math
-  ledger/    @tap/ledger: Drizzle schema, SQL migrations, credit() / transfer() / getBalance()
-```
+- [How to run](docs/how-to-run.md): setup, env vars, deploy, troubleshooting
+- [Architecture](docs/architecture.md): parts, folder map, design decisions
+- [Features](docs/features.md): what is done and what is planned
+- [Spec](docs/SPEC.md): the original game design
 
-## Run locally
-
-Needs MongoDB, PostgreSQL and Redis running locally (defaults in `apps/api/.env.example`).
+## Quick start
 
 ```bash
-pnpm install
-pnpm build:packages                       # @tap/shared + @tap/ledger
+pnpm install && pnpm build:packages
 cp apps/api/.env.example apps/api/.env
 DATABASE_URL=postgres://tap:tap@127.0.0.1:5432/tap pnpm db:migrate
-pnpm seed                                 # game config, admin user, sample tasks
-
-pnpm dev                                  # api :4000, miniapp :5173, admin :5174
+pnpm seed && pnpm dev
 ```
-
-## Environment (apps/api)
-
-| Variable | Purpose |
-| --- | --- |
-| `MONGODB_URI` | player profiles and game data |
-| `DATABASE_URL` | Postgres ledger |
-| `REDIS_URL` | taps, energy, leaderboard (required) |
-| `TAP_MAX_PER_SEC`, `TAP_BURST_SEC` | per-player token bucket: refill rate and how many seconds of taps it can hold |
-| `TAP_FLUSH_MS` | how often pending coins are written to the ledger |
-| `JWT_SECRET`, `BOT_TOKEN`, `BOT_USERNAME`, `MINIAPP_URL`, `CORS_ORIGINS` | auth, bot, CORS |
 
 ## How taps become coins
 

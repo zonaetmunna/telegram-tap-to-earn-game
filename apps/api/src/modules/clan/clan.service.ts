@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { getBalances } from '@tap/ledger';
 import { CLAN_CREATE_COST, type ClanDetail, type ClanSummary } from '@tap/shared';
-import { ledger, userAccount } from '../../infra/ledger.js';
 import { User, type UserDoc } from '../user/user.model.js';
-import { spend } from '../wallet/wallet.service.js';
+import { getWallets, spend } from '../wallet/wallet.service.js';
 import { Clan } from './clan.model.js';
 
 export type ClanResult<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -20,16 +18,13 @@ async function clanTotals(): Promise<ClanTotal[]> {
     { $match: { clanId: { $ne: null } } },
     { $group: { _id: '$clanId', telegramIds: { $push: '$telegramId' } } },
   ]);
-  const balances = await getBalances(
-    ledger,
-    groups.flatMap((g) => g.telegramIds.map(userAccount)),
-  );
+  const wallets = await getWallets(groups.flatMap((g) => g.telegramIds));
   return groups
     .map((g) => ({
       _id: g._id,
       members: g.telegramIds.length,
       totalEarned: g.telegramIds.reduce(
-        (sum, id) => sum + (balances.get(userAccount(id))?.totalEarned ?? 0),
+        (sum, id) => sum + (wallets.get(id)?.totalEarned ?? 0),
         0,
       ),
     }))
@@ -59,12 +54,12 @@ async function detail(user: UserDoc): Promise<ClanDetail> {
   const board = await leaderboard(1000);
   const entry = board.find((c) => c.id === clanId);
   const memberDocs = await User.find({ clanId }).select('telegramId username firstName').lean();
-  const balances = await getBalances(ledger, memberDocs.map((m) => userAccount(m.telegramId)));
+  const wallets = await getWallets(memberDocs.map((m) => m.telegramId));
   const members = memberDocs
     .map((m) => ({
       telegramId: m.telegramId,
       name: m.firstName ?? m.username ?? 'Player',
-      totalEarned: balances.get(userAccount(m.telegramId))?.totalEarned ?? 0,
+      totalEarned: wallets.get(m.telegramId)?.totalEarned ?? 0,
     }))
     .sort((a, b) => b.totalEarned - a.totalEarned)
     .slice(0, 50);

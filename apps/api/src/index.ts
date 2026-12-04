@@ -5,7 +5,7 @@ import { closeLedger } from './infra/ledger.js';
 import { connectRedis, redis } from './infra/redis.js';
 import { startBot } from './modules/bot/bot.js';
 import { startReengagementJob } from './modules/notifications/notifications.service.js';
-import { startTapFlusher } from './modules/tap/tap.flush.js';
+import { startTapFlusher } from './modules/tap/tap-flush.service.js';
 
 async function main(): Promise<void> {
   await connectDb();

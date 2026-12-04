@@ -1,39 +1,7 @@
 import { create } from 'zustand';
-import type { AdRewardType, DailyState, GameState, TapRequest, UpgradeKey, UpgradeState } from '@tap/shared';
 import { api } from '@/shared/api/client';
-
-interface GameStore {
-  loaded: boolean;
-  coinsPerTap: number;
-  maxEnergy: number;
-  regenPerSec: number;
-  balance: number;
-  totalEarned: number;
-  energy: number;
-  upgrades: UpgradeState[];
-  daily: DailyState;
-  pending: number;
-  // The batch currently being sent. It keeps its id until the server answers, so a
-  // retry after a network error is recognised and not counted twice.
-  inflight: TapRequest | null;
-  offlineEarned: number;
-  profile: { telegramId?: number; firstName?: string; username?: string; photoUrl?: string };
-  referralCount: number;
-  notificationsEnabled: boolean;
-  canSpin: boolean;
-
-  setState: (s: GameState) => void;
-  setOffline: (n: number) => void;
-  clearOffline: () => void;
-  tap: () => boolean;
-  regen: (dtSec: number) => void;
-  sync: () => Promise<void>;
-  buy: (key: UpgradeKey) => Promise<{ ok: boolean; error?: string }>;
-  claimDaily: () => Promise<{ ok: boolean; reward?: number; day?: number; error?: string }>;
-  claimTask: (id: string) => Promise<{ ok: boolean; reward?: number; error?: string }>;
-  adReward: (type: AdRewardType) => Promise<{ ok: boolean; error?: string }>;
-  setNotifications: (enabled: boolean) => Promise<void>;
-}
+import type { GameStore } from './game.types';
+import { syncTaps } from './tap-sync';
 
 export const useGame = create<GameStore>()((set, get) => ({
   loaded: false,
@@ -98,32 +66,7 @@ export const useGame = create<GameStore>()((set, get) => ({
     set({ energy: Math.min(s.maxEnergy, s.energy + s.regenPerSec * dtSec) });
   },
 
-  sync: async () => {
-    let batch = get().inflight;
-    if (!batch) {
-      const taps = get().pending;
-      if (taps <= 0) return;
-      batch = { batchId: crypto.randomUUID(), taps };
-      set({ inflight: batch, pending: 0 });
-    }
-    const sent = batch;
-    try {
-      const res = await api.tap(sent);
-      set((st) => {
-        if (st.inflight?.batchId !== sent.batchId) return {};
-        // Taps the server refused (rate limit or energy) were already shown locally; take them back.
-        const refused = (sent.taps - res.applied) * st.coinsPerTap;
-        return {
-          balance: st.balance - refused,
-          totalEarned: st.totalEarned - refused,
-          energy: Math.max(0, res.energy - st.pending),
-          inflight: null,
-        };
-      });
-    } catch {
-      /* keep the batch; the next tick resends it with the same id */
-    }
-  },
+  sync: () => syncTaps(set, get),
 
   buy: async (key) => {
     await get().sync();

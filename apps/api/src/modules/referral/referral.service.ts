@@ -1,15 +1,14 @@
-import { getBalances } from '@tap/ledger';
 import { type ReferralInfo } from '@tap/shared';
 import { env } from '../../config/env.js';
-import { ledger, userAccount } from '../../infra/ledger.js';
 import { User, type UserDoc } from '../user/user.model.js';
+import { getWallets } from '../wallet/wallet.service.js';
 
 export async function getReferrals(user: UserDoc): Promise<ReferralInfo> {
   const docs = await User.find({ referredBy: user.telegramId })
     .select('telegramId username firstName')
     .limit(100)
     .lean();
-  const balances = await getBalances(ledger, docs.map((f) => userAccount(f.telegramId)));
+  const wallets = await getWallets(docs.map((f) => f.telegramId));
 
   return {
     count: user.referralCount,
@@ -18,7 +17,7 @@ export async function getReferrals(user: UserDoc): Promise<ReferralInfo> {
       .map((f) => ({
         telegramId: f.telegramId,
         name: f.firstName ?? f.username ?? 'Player',
-        totalEarned: balances.get(userAccount(f.telegramId))?.totalEarned ?? 0,
+        totalEarned: wallets.get(f.telegramId)?.totalEarned ?? 0,
       }))
       .sort((a, b) => b.totalEarned - a.totalEarned),
   };
