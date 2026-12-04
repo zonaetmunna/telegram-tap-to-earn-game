@@ -1,51 +1,82 @@
-# b2-tap-to-earn
+# telegram-tap-to-earn-game
 
-**Tap-to-Earn Game** — a Telegram Mini App clicker (Notcoin / Hamster-style) with off-chain `$TAP` coins, built as a pnpm monorepo. Project **B2** of the [Telegram Mastery roadmap](../telegram-mastery/telegram-mastery.md#project-b2--tap-to-earn-game).
+A Telegram Mini App clicker (Notcoin / Hamster style) with off-chain coins, built as a pnpm monorepo. Taps run through Redis; every coin balance is a row in a double-entry ledger in PostgreSQL.
 
-📄 **Spec:** [`docs/SPEC.md`](docs/SPEC.md) · 🛠️ [Development](docs/development.md) · 🚀 [Deploy](docs/deploy.md)
+[Spec](docs/SPEC.md) · [Development](docs/development.md) · [Deploy](docs/deploy.md)
 
-## Structure (planned)
+## Stack
+
+- **API:** Node, Express 5, TypeScript, grammY bot in the same process
+- **Data:** MongoDB (player profiles, tasks, clans, config), PostgreSQL + Drizzle ORM (coin ledger), Redis (taps, energy, pending coins, leaderboard)
+- **Frontends:** React 19, Vite, Tailwind v4, shadcn/ui, TanStack Query
+
+## Layout
 
 ```text
 apps/
-  miniapp/   Game Mini App   (React 19 + Vite + Tailwind v4 + shadcn/ui + @telegram-apps/sdk-react)
-  admin/     Admin panel     (React 19 + Vite + Tailwind v4 + shadcn/ui + TanStack Query)
-  api/       Backend + game engine (Node + Express + TS + MongoDB + Redis)
-             ↳ the Telegram bot (grammY) runs IN-PROCESS here
+  miniapp/   game Mini App
+  admin/     admin panel
+  api/       Express API + bot
+    src/modules/tap/          Redis token bucket, energy, flush into the ledger
+    src/modules/wallet/       earn / spend / balance on top of @tap/ledger
+    src/modules/leaderboard/  Redis sorted sets
 packages/
-  shared/    @b2/shared — Zod schemas + TS types (single source of truth)
+  shared/    @tap/shared: Zod schemas, types, pure game math
+  ledger/    @tap/ledger: Drizzle schema, SQL migrations, credit() / transfer() / getBalance()
 ```
 
-## What makes it a game (not a form)
+## Run locally
 
-The **server owns the truth**: the client only reports taps, the API validates energy and computes coins. See [server-authoritative engine & anti-cheat](docs/SPEC.md#3-server-authoritative-engine--anti-cheat-critical).
-
-## Quick start
+Needs MongoDB, PostgreSQL and Redis running locally (defaults in `apps/api/.env.example`).
 
 ```bash
 pnpm install
-pnpm build:shared                 # build @tap/shared once (apps import it)
-cp apps/api/.env.example apps/api/.env   # fill in as needed
+pnpm build:packages                       # @tap/shared + @tap/ledger
+cp apps/api/.env.example apps/api/.env
+DATABASE_URL=postgres://tap:tap@127.0.0.1:5432/tap pnpm db:migrate
+pnpm seed                                 # game config, admin user, sample tasks
 
-pnpm dev                          # api :4000 + miniapp :5173 + admin :5174 in parallel
-# or: pnpm dev:api | pnpm dev:miniapp | pnpm dev:admin
+pnpm dev                                  # api :4000, miniapp :5173, admin :5174
 ```
 
-## Features (all built ✅)
+## Environment (apps/api)
 
-| Area | What's in |
+| Variable | Purpose |
 | --- | --- |
-| **Auth** | Telegram `initData` → JWT (+ dev identity for browser play); admin email/password → JWT |
-| **Tap loop** | Server-authoritative taps, energy with regen, optimistic client + batched sync, anti-cheat cap + rate limit |
-| **Upgrades** | Multitap · Energy Limit · Recharge · Auto-Farm (leveled cost tables) + offline earnings |
-| **Social** | Referrals (deep-link + bonus), daily streak rewards, tasks (link/invite/balance) |
-| **Leaderboard** | Global + weekly — Redis sorted sets, MongoDB fallback |
-| **Game UI** | 5-tab Mini App (Tap · Boost · Earn · Friends · Rank), Telegram theme + haptics |
-| **Admin** | Dashboard, users (ban/adjust), live economy config editor, task CRUD, broadcast |
-| **Bot** | grammY `/start` → **Play** WebApp button; broadcast delivery |
+| `MONGODB_URI` | player profiles and game data |
+| `DATABASE_URL` | Postgres ledger |
+| `REDIS_URL` | taps, energy, leaderboard (required) |
+| `TAP_MAX_PER_SEC`, `TAP_BURST_SEC` | per-player token bucket: refill rate and how many seconds of taps it can hold |
+| `TAP_FLUSH_MS` | how often pending coins are written to the ledger |
+| `JWT_SECRET`, `BOT_TOKEN`, `BOT_USERNAME`, `MINIAPP_URL`, `CORS_ORIGINS` | auth, bot, CORS |
 
-## Status
+## How taps become coins
 
-✅ **All 7 build phases complete** — every app builds/typechecks clean and the API is verified end-to-end (auth, tap+anti-cheat, upgrades, daily/tasks/referrals, leaderboard, admin). Coins are off-chain in B2; the on-chain `$TAP` Jetton + claim come in **B3**.
+The client never sends a balance. It collects taps for about 1.5 seconds and sends a batch with a random `batchId`.
 
-▶️ **Next:** add a real `BOT_TOKEN`, then deploy (see [docs/deploy.md](docs/deploy.md)). Production hardening: bot webhook, Redis in prod.
+1. A Lua script in Redis refills the player's token bucket and energy, accepts `min(taps, tokens, energy)`, and adds the coins to a `pending` counter. A repeated `batchId` returns the first answer instead of counting again.
+2. Every `TAP_FLUSH_MS` the API moves each player's pending coins into an in-flight slot with a new flush id and calls `credit()` with the idempotency key `taps:<telegramId>:<flushId>`. If the process dies mid-flush, the next run finds the same slot and the ledger ignores the duplicate key.
+3. `credit()` inserts one `ledger_entries` row (rewards account to player account) and updates both `accounts.balance` columns in the same transaction. Spending (upgrades, clans) is a `transfer()` to the sink account that fails if the balance would go negative.
+4. After the ledger write, `ZINCRBY` adds the amount to the global and weekly leaderboards. `GET /leaderboard` reads the top 100 with `ZREVRANGE` and the caller's position with `ZREVRANK`.
+
+```mermaid
+sequenceDiagram
+    participant C as Mini App
+    participant A as API
+    participant R as Redis
+    participant P as Postgres ledger
+
+    C->>A: POST /game/tap { batchId, taps }
+    A->>R: tapBatch (token bucket + energy)
+    R-->>A: applied, energy
+    A-->>C: applied, energy
+    Note over A,R: every TAP_FLUSH_MS
+    A->>R: claimPending (pending to in-flight)
+    A->>P: credit(key taps:id:flushId)
+    P-->>A: committed
+    A->>R: finishFlush (ZINCRBY boards, clear in-flight)
+    C->>A: GET /leaderboard
+    A->>R: ZREVRANGE 0 99, ZREVRANK me
+```
+
+The balance shown to the player is the ledger balance plus whatever is still pending in Redis, so coins don't appear to lag behind taps.

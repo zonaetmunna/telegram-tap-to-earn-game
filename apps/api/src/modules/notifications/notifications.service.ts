@@ -1,9 +1,10 @@
 import { InlineKeyboard } from 'grammy';
-import { computeEnergyNow, dayNumber, effectiveStats } from '@tap/shared';
+import { dayNumber, effectiveStats } from '@tap/shared';
 import { env } from '../../config/env.js';
 import { bot } from '../bot/bot.js';
 import { getConfig } from '../game-config/game-config.service.js';
 import { User } from '../user/user.model.js';
+import { readEnergy } from '../tap/tap.service.js';
 import { getLevels } from '../user/user.service.js';
 
 const INACTIVE_MS = 20 * 60 * 1000; // only nudge players idle ≥ 20 min
@@ -43,8 +44,7 @@ export async function runReengagement(): Promise<{ energy: number; daily: number
   }).limit(BATCH);
   for (const u of energyUsers) {
     const stats = effectiveStats(config, getLevels(u));
-    const e = computeEnergyNow(u.energy, u.lastEnergyAt.getTime(), stats.maxEnergy, stats.regenPerSec, now);
-    if (e >= stats.maxEnergy) {
+    if ((await readEnergy(u.telegramId, stats)) >= stats.maxEnergy) {
       if (await send(u.telegramId, '⚡ Your energy is full! Come back and tap to earn 🪙')) {
         u.notifiedEnergyAt = new Date(now);
         await u.save();

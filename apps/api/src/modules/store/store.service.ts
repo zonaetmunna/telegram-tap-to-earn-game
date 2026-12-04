@@ -2,8 +2,10 @@ import { effectiveStats, type StoreProduct } from '@tap/shared';
 import { bot } from '../bot/bot.js';
 import { getConfig } from '../game-config/game-config.service.js';
 import { getSeason, unlockPremium } from '../battlepass/battlepass.service.js';
+import { refillEnergy } from '../tap/tap.service.js';
 import { User } from '../user/user.model.js';
 import { getLevels } from '../user/user.service.js';
+import { earn } from '../wallet/wallet.service.js';
 import { Purchase } from './purchase.model.js';
 
 export const PRODUCTS: StoreProduct[] = [
@@ -40,8 +42,9 @@ export async function createInvoice(userId: string, productId: string): Promise<
   );
 }
 
-/** Apply a completed purchase (called from the bot's successful_payment handler). */
-export async function applyPurchase(payload: string): Promise<void> {
+/** Apply a completed purchase (called from the bot's successful_payment handler).
+ *  `chargeId` is Telegram's payment id, so a redelivered update can't credit twice. */
+export async function applyPurchase(payload: string, chargeId: string): Promise<void> {
   const [productId, userId] = payload.split(':');
   const product = findProduct(productId ?? '');
   if (!product || !userId) return;
@@ -52,13 +55,9 @@ export async function applyPurchase(payload: string): Promise<void> {
     await unlockPremium(user); // persists internally
   } else if (product.kind === 'energy') {
     const config = await getConfig();
-    user.energy = effectiveStats(config, getLevels(user)).maxEnergy;
-    user.lastEnergyAt = new Date();
-    await user.save();
+    await refillEnergy(user.telegramId, effectiveStats(config, getLevels(user)).maxEnergy);
   } else {
-    user.balance += product.amount;
-    user.totalEarned += product.amount;
-    await user.save();
+    await earn(user.telegramId, product.amount, `store:${product.id}`, `purchase:${chargeId}`);
   }
   await Purchase.create({ telegramId: user.telegramId, productId: product.id, stars: product.stars });
 }

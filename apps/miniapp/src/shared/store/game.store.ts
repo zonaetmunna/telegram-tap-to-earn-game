@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AdRewardType, DailyState, GameState, UpgradeKey, UpgradeState } from '@tap/shared';
+import type { AdRewardType, DailyState, GameState, TapRequest, UpgradeKey, UpgradeState } from '@tap/shared';
 import { api } from '@/shared/api/client';
 
 interface GameStore {
@@ -13,6 +13,9 @@ interface GameStore {
   upgrades: UpgradeState[];
   daily: DailyState;
   pending: number;
+  // The batch currently being sent. It keeps its id until the server answers, so a
+  // retry after a network error is recognised and not counted twice.
+  inflight: TapRequest | null;
   offlineEarned: number;
   profile: { telegramId?: number; firstName?: string; username?: string; photoUrl?: string };
   referralCount: number;
@@ -43,6 +46,7 @@ export const useGame = create<GameStore>()((set, get) => ({
   upgrades: [],
   daily: { canClaim: false, streak: 0, nextReward: 0 },
   pending: 0,
+  inflight: null,
   offlineEarned: 0,
   profile: {},
   referralCount: 0,
@@ -70,6 +74,7 @@ export const useGame = create<GameStore>()((set, get) => ({
       notificationsEnabled: s.user.notificationsEnabled,
       canSpin: s.canSpin,
       pending: 0,
+      inflight: null,
     }),
 
   setOffline: (n) => set({ offlineEarned: n }),
@@ -94,21 +99,29 @@ export const useGame = create<GameStore>()((set, get) => ({
   },
 
   sync: async () => {
-    const sent = get().pending;
-    if (sent <= 0) return;
+    let batch = get().inflight;
+    if (!batch) {
+      const taps = get().pending;
+      if (taps <= 0) return;
+      batch = { batchId: crypto.randomUUID(), taps };
+      set({ inflight: batch, pending: 0 });
+    }
+    const sent = batch;
     try {
       const res = await api.tap(sent);
       set((st) => {
-        const stillPending = st.pending - sent;
+        if (st.inflight?.batchId !== sent.batchId) return {};
+        // Taps the server refused (rate limit or energy) were already shown locally; take them back.
+        const refused = (sent.taps - res.applied) * st.coinsPerTap;
         return {
-          balance: res.balance + stillPending * st.coinsPerTap,
-          totalEarned: res.totalEarned + stillPending * st.coinsPerTap,
-          energy: Math.max(0, res.energy - stillPending),
-          pending: stillPending,
+          balance: st.balance - refused,
+          totalEarned: st.totalEarned - refused,
+          energy: Math.max(0, res.energy - st.pending),
+          inflight: null,
         };
       });
     } catch {
-      /* keep pending; retry next tick */
+      /* keep the batch; the next tick resends it with the same id */
     }
   },
 

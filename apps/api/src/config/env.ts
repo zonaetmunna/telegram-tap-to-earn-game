@@ -5,7 +5,12 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(4000),
   MONGODB_URI: z.string().default('mongodb://127.0.0.1:27017/tap'),
-  REDIS_URL: z.string().optional(),
+  REDIS_URL: z.string().default('redis://127.0.0.1:6379'),
+  DATABASE_URL: z.string().default('postgres://tap:tap@127.0.0.1:5432/tap'),
+  // Anti-cheat: a player's tap bucket refills at TAP_MAX_PER_SEC and holds TAP_BURST_SEC worth of taps.
+  TAP_MAX_PER_SEC: z.coerce.number().int().positive().default(15),
+  TAP_BURST_SEC: z.coerce.number().int().positive().default(3),
+  TAP_FLUSH_MS: z.coerce.number().int().positive().default(2000),
   JWT_SECRET: z.string().default('dev-secret-change-me'),
   BOT_TOKEN: z.string().optional(),
   BOT_USERNAME: z.string().default('your_bot'),

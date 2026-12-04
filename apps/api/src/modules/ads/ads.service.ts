@@ -1,8 +1,9 @@
 import { effectiveStats, type AdRewardType, type GameState } from '@tap/shared';
 import { getConfig } from '../game-config/game-config.service.js';
-import { bumpLeaderboard } from '../leaderboard/leaderboard.service.js';
+import { refillEnergy } from '../tap/tap.service.js';
 import type { UserDoc } from '../user/user.model.js';
 import { buildGameState, getLevels } from '../user/user.service.js';
+import { earn } from '../wallet/wallet.service.js';
 
 const DAY_MS = 86_400_000;
 
@@ -28,22 +29,23 @@ export async function grantAdReward(user: UserDoc, type: AdRewardType): Promise<
     if (usage.energy >= config.ads.energyPerDay) {
       return { ok: false, error: "You've used all ad energy refills for today" };
     }
-    const stats = effectiveStats(config, getLevels(user));
-    user.energy = stats.maxEnergy;
-    user.lastEnergyAt = new Date(now);
+    await refillEnergy(user.telegramId, effectiveStats(config, getLevels(user)).maxEnergy);
     usage.energy += 1;
   } else {
     if (usage.coins >= config.ads.coinPerDay) {
       return { ok: false, error: "You've claimed all coin ads for today" };
     }
-    user.balance += config.ads.coinReward;
-    user.totalEarned += config.ads.coinReward;
     usage.coins += 1;
+    await earn(
+      user.telegramId,
+      config.ads.coinReward,
+      'ad',
+      `ad:${user.telegramId}:${today}:${usage.coins}`,
+    );
   }
 
   usage.lastAt = new Date(now);
   user.adUsage = usage;
   await user.save();
-  bumpLeaderboard(user.telegramId, user.totalEarned);
   return { ok: true, state: await buildGameState(user) };
 }

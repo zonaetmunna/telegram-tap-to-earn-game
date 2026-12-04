@@ -1,8 +1,8 @@
 import type { ClaimResult, Task } from '@tap/shared';
 import type { UserDoc } from '../user/user.model.js';
 import { TaskModel } from './task.model.js';
-import { bumpLeaderboard } from '../leaderboard/leaderboard.service.js';
 import { buildGameState } from '../user/user.service.js';
+import { earn, getWallet } from '../wallet/wallet.service.js';
 
 interface TaskLean {
   _id: unknown;
@@ -19,10 +19,10 @@ interface TaskLean {
 }
 
 /** Whether a task's requirement is satisfied (link tasks are honor-based). */
-function isDone(t: TaskLean, user: UserDoc): boolean {
+function isDone(t: TaskLean, user: UserDoc, totalEarned: number): boolean {
   if (t.type === 'link') return true;
   if (t.type === 'invite') return user.referralCount >= Number(t.target || 0);
-  if (t.type === 'balance') return user.totalEarned >= Number(t.target || 0);
+  if (t.type === 'balance') return totalEarned >= Number(t.target || 0);
   return false;
 }
 
@@ -31,6 +31,7 @@ export async function listTasks(user: UserDoc): Promise<Task[]> {
     .sort({ sortOrder: 1 })
     .lean()) as unknown as TaskLean[];
   const claimed = new Set((user.claimedTasks ?? []).map(String));
+  const { totalEarned } = await getWallet(user.telegramId);
 
   return tasks.map((t) => ({
     id: String(t._id),
@@ -41,7 +42,7 @@ export async function listTasks(user: UserDoc): Promise<Task[]> {
     icon: t.icon,
     isActive: t.isActive,
     sponsor: t.sponsor || undefined,
-    status: claimed.has(String(t._id)) ? 'claimed' : isDone(t, user) ? 'done' : 'pending',
+    status: claimed.has(String(t._id)) ? 'claimed' : isDone(t, user, totalEarned) ? 'done' : 'pending',
   }));
 }
 
@@ -55,13 +56,12 @@ export async function claimTask(user: UserDoc, taskId: string): Promise<TaskClai
 
   const claimed = (user.claimedTasks ?? []).map(String);
   if (claimed.includes(String(t._id))) return { error: 'Already claimed' };
-  if (!isDone(t, user)) return { error: 'Task not completed yet' };
+  const { totalEarned } = await getWallet(user.telegramId);
+  if (!isDone(t, user, totalEarned)) return { error: 'Task not completed yet' };
 
-  user.balance += t.reward;
-  user.totalEarned += t.reward;
+  await earn(user.telegramId, t.reward, 'task', `task:${user.telegramId}:${String(t._id)}`);
   user.claimedTasks = [...claimed, String(t._id)];
   await user.save();
-  bumpLeaderboard(user.telegramId, user.totalEarned);
 
   // Sponsored task → charge the advertiser's budget; auto-end the campaign when spent out.
   const cost = t.costPerComplete ?? 0;

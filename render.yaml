@@ -1,12 +1,18 @@
-# Render blueprint for the backend (API + in-process bot).
+# Render blueprint for the backend (API + in-process bot) and the ledger database.
+databases:
+  - name: tap-ledger
+    plan: free
+    databaseName: tap
+    user: tap
+
 services:
   - type: web
     name: tap-api
     runtime: node
     plan: free
     rootDir: .
-    buildCommand: corepack enable && pnpm install && pnpm build:shared && pnpm --filter @tap/api build
-    startCommand: pnpm --filter @tap/api start
+    buildCommand: corepack enable && pnpm install && pnpm build:packages && pnpm --filter @tap/api build
+    startCommand: pnpm --filter @tap/ledger db:migrate:prod && pnpm --filter @tap/api start
     healthCheckPath: /health
     autoDeploy: true
     envVars:
@@ -15,9 +21,12 @@ services:
       # Render injects RENDER_EXTERNAL_URL automatically → the bot uses it for its webhook.
       - key: MONGODB_URI
         sync: false # Atlas connection string
-      # REDIS_URL: leave unset to run on MongoDB; add it later to enable Redis.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tap-ledger
+          property: connectionString
       - key: REDIS_URL
-        sync: false
+        sync: false # Upstash or a Render Key Value instance; required
       - key: JWT_SECRET
         generateValue: true
       - key: WEBHOOK_SECRET

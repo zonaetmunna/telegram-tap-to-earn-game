@@ -1,6 +1,5 @@
 import {
   UPGRADE_KEYS,
-  computeEnergyNow,
   dailyPreview,
   dayNumber,
   effectiveStats,
@@ -14,9 +13,11 @@ import type { TgUser } from '../../common/security.js';
 import { User, type UserDoc } from './user.model.js';
 import { getConfig } from '../game-config/game-config.service.js';
 import { evaluateReferral, flagUser } from '../fraud/fraud.service.js';
+import { readEnergy } from '../tap/tap.service.js';
+import { earn, getWallet, type Wallet } from '../wallet/wallet.service.js';
 
-/** Find or create the player. On first sight, seeds full energy and applies a
- *  referral bonus if they arrived via a `ref_<id>` deep link. */
+/** Find or create the player. On first sight, applies a referral bonus if they
+ *  arrived via a `ref_<id>` deep link. Energy starts full because Redis has no state yet. */
 export async function upsertUser(
   tg: TgUser,
   startParam?: string,
@@ -40,12 +41,11 @@ export async function upsertUser(
     firstName: tg.first_name,
     lastName: tg.last_name,
     photoUrl: tg.photo_url,
-    energy: config.baseMaxEnergy,
-    lastEnergyAt: new Date(),
     autoFarmLastAt: new Date(),
     signupIp: ip ?? '',
   });
 
+  let rewardReferrer: number | null = null;
   if (startParam?.startsWith('ref_')) {
     const refId = Number(startParam.slice(4));
     if (refId && refId !== tg.id) {
@@ -54,12 +54,9 @@ export async function upsertUser(
         user.referredBy = refId;
         const verdict = await evaluateReferral(referrer, ip);
         if (verdict.grant) {
-          user.balance += config.referralBonus;
-          user.totalEarned += config.referralBonus;
-          referrer.balance += config.referralBonus;
-          referrer.totalEarned += config.referralBonus;
           referrer.referralCount += 1;
           await referrer.save();
+          rewardReferrer = refId;
         } else {
           flagUser(user, `referral:${verdict.reason}`);
         }
@@ -68,6 +65,10 @@ export async function upsertUser(
   }
 
   await user.save();
+  if (rewardReferrer !== null) {
+    await earn(tg.id, config.referralBonus, 'referral', `referral:${tg.id}:invitee`);
+    await earn(rewardReferrer, config.referralBonus, 'referral', `referral:${tg.id}:referrer`);
+  }
   return user;
 }
 
@@ -82,15 +83,15 @@ export function getLevels(user: UserDoc): UserLevels {
   };
 }
 
-function toPublic(user: UserDoc, energy: number): UserPublic {
+function toPublic(user: UserDoc, wallet: Wallet, energy: number): UserPublic {
   return {
     telegramId: user.telegramId,
     username: user.username ?? undefined,
     firstName: user.firstName ?? undefined,
     lastName: user.lastName ?? undefined,
     photoUrl: user.photoUrl ?? undefined,
-    balance: user.balance,
-    totalEarned: user.totalEarned,
+    balance: wallet.balance,
+    totalEarned: wallet.totalEarned,
     claimable: user.claimable,
     energy: Math.floor(energy),
     levels: getLevels(user),
@@ -106,13 +107,10 @@ export async function buildGameState(user: UserDoc): Promise<GameState> {
   const levels = getLevels(user);
   const stats = effectiveStats(config, levels);
   const now = Date.now();
-  const energy = computeEnergyNow(
-    user.energy,
-    user.lastEnergyAt.getTime(),
-    stats.maxEnergy,
-    stats.regenPerSec,
-    now,
-  );
+  const [wallet, energy] = await Promise.all([
+    getWallet(user.telegramId),
+    readEnergy(user.telegramId, stats),
+  ]);
 
   const upgrades: UpgradeState[] = UPGRADE_KEYS.map((key) => {
     const table = config.upgrades[key];
@@ -136,7 +134,7 @@ export async function buildGameState(user: UserDoc): Promise<GameState> {
   );
 
   return {
-    user: toPublic(user, energy),
+    user: toPublic(user, wallet, energy),
     coinsPerTap: stats.coinsPerTap,
     maxEnergy: stats.maxEnergy,
     regenPerSec: stats.regenPerSec,

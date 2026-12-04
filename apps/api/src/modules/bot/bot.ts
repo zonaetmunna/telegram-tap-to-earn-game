@@ -35,7 +35,8 @@ function registerHandlers(b: Bot): void {
   // Telegram Stars payments: approve the checkout, then grant the purchase.
   b.on('pre_checkout_query', (ctx) => ctx.answerPreCheckoutQuery(true));
   b.on('message:successful_payment', async (ctx) => {
-    await applyPurchase(ctx.message.successful_payment.invoice_payload);
+    const payment = ctx.message.successful_payment;
+    await applyPurchase(payment.invoice_payload, payment.telegram_payment_charge_id);
     await ctx.reply('✅ Thanks for your purchase! Your reward has been added.');
   });
 

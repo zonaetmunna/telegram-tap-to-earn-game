@@ -6,14 +6,16 @@ Monorepo for the **Tap-to-Earn** Telegram game. See [SPEC.md](SPEC.md) for the d
 
 - Node ≥ 20, **pnpm** ≥ 11
 - **MongoDB** (local or [Atlas](https://www.mongodb.com/atlas)) — the app connects to `mongodb://127.0.0.1:27017/tap` by default
-- **Redis** (optional locally) — the leaderboard falls back to MongoDB without it
+- **PostgreSQL** 16+ — the coin ledger (`DATABASE_URL`, default `postgres://tap:tap@127.0.0.1:5432/tap`)
+- **Redis** — taps, energy, pending coins and the leaderboard (`REDIS_URL`, default `redis://127.0.0.1:6379`)
 
 ## Setup
 
 ```bash
 pnpm install
-pnpm build:shared                        # build @tap/shared (apps import it)
+pnpm build:packages                      # build @tap/shared and @tap/ledger (apps import them)
 cp apps/api/.env.example apps/api/.env    # fill in as needed (works with defaults locally)
+DATABASE_URL=postgres://tap:tap@127.0.0.1:5432/tap pnpm db:migrate   # create the ledger tables
 pnpm --filter @tap/api seed               # GameConfig + admin (admin@tap.local / admin12345) + sample tasks
 ```
 
@@ -39,14 +41,13 @@ apps/
   admin/     admin panel (React 19 + Vite + Tailwind v4 + React Router + TanStack Query)
   api/       Express 5 + Mongoose + ioredis + grammY (bot in-process)
     src/
-      models/     User, GameConfig, AdminUser, Task
-      services/   config, user, game, social, task, leaderboard, admin, broadcast
-      routes/     auth, game, tasks, referrals, leaderboard, admin, health
-      middleware/ auth (JWT), rateLimit, error
-      lib/        auth (initData verify + JWT + scrypt), db, redis
-      bot/        grammY bot (/start → Play WebApp button)
+      config/     env
+      infra/      db (Mongo), redis, ledger (Postgres)
+      common/     auth middleware, rate limit, initData verify + JWT
+      modules/    one folder per feature (game, tap, wallet, leaderboard, task, clan, ...)
 packages/
   shared/    @tap/shared — Zod schemas + TS types + the pure game engine
+  ledger/    @tap/ledger — Drizzle schema, migrations, credit/transfer/getBalance
 ```
 
 ## The game engine
@@ -63,5 +64,5 @@ client-sent balances — see [SPEC §3](SPEC.md#3-server-authoritative-engine--a
 TOKEN=$(curl -s -X POST localhost:4000/auth/telegram -H 'Content-Type: application/json' \
   -d '{"devUser":{"id":42,"first_name":"Dev"}}' | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>process.stdout.write(JSON.parse(d).token))")
 curl -s localhost:4000/game/state -H "Authorization: Bearer $TOKEN"
-curl -s -X POST localhost:4000/game/tap -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"taps":50}'
+curl -s -X POST localhost:4000/game/tap -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"batchId":"6f1c2b3a-0000-4000-8000-000000000001","taps":50}'
 ```

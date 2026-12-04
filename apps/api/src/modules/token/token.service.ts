@@ -1,5 +1,6 @@
 import { TAP_COIN_RATE, claimableTap, type TokenState } from '@tap/shared';
 import type { UserDoc } from '../user/user.model.js';
+import { getWallet } from '../wallet/wallet.service.js';
 import { TokenClaim } from './token.model.js';
 
 /** Friendly TON address (EQ.../UQ..., 48 chars base64url) or raw workchain:hash form. */
@@ -7,12 +8,13 @@ export function isTonAddress(a: string): boolean {
   return /^[EUkO0]Q[A-Za-z0-9_-]{46}$/.test(a) || /^-?\d+:[0-9a-fA-F]{64}$/.test(a);
 }
 
-export function buildTokenState(user: UserDoc): TokenState {
+export async function buildTokenState(user: UserDoc): Promise<TokenState> {
+  const { totalEarned } = await getWallet(user.telegramId);
   return {
     rate: TAP_COIN_RATE,
-    totalEarned: user.totalEarned,
+    totalEarned,
     claimed: user.tapClaimed ?? 0,
-    claimable: claimableTap(user.totalEarned, user.tapClaimed ?? 0),
+    claimable: claimableTap(totalEarned, user.tapClaimed ?? 0),
     walletAddress: user.walletAddress ?? null,
   };
 }
@@ -40,7 +42,8 @@ export type ClaimResult =
 
 export async function claimTokens(user: UserDoc): Promise<ClaimResult> {
   if (!user.walletAddress) return { ok: false, error: 'Connect a wallet first' };
-  const amount = claimableTap(user.totalEarned, user.tapClaimed ?? 0);
+  const { totalEarned } = await getWallet(user.telegramId);
+  const amount = claimableTap(totalEarned, user.tapClaimed ?? 0);
   if (amount <= 0) return { ok: false, error: 'Nothing to claim yet — keep earning!' };
 
   user.tapClaimed = (user.tapClaimed ?? 0) + amount;
@@ -54,5 +57,5 @@ export async function claimTokens(user: UserDoc): Promise<ClaimResult> {
     txHash,
   });
 
-  return { ok: true, amount, txHash, state: buildTokenState(user) };
+  return { ok: true, amount, txHash, state: await buildTokenState(user) };
 }

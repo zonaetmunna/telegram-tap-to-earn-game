@@ -8,6 +8,7 @@ import type {
   LeaderboardScope,
   ReferralInfo,
   StoreProduct,
+  TapRequest,
   TapResponse,
   Task,
   TokenState,
@@ -48,8 +49,8 @@ export const api = {
       body: JSON.stringify(body),
     }),
   getState: () => request<GameState>('/game/state'),
-  tap: (taps: number) =>
-    request<TapResponse>('/game/tap', { method: 'POST', body: JSON.stringify({ taps }) }),
+  tap: (batch: TapRequest) =>
+    request<TapResponse>('/game/tap', { method: 'POST', body: JSON.stringify(batch) }),
   upgrade: (key: UpgradeKey) =>
     request<GameState>('/game/upgrade', { method: 'POST', body: JSON.stringify({ key }) }),
   claimDaily: () =>

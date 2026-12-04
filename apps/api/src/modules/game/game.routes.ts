@@ -3,7 +3,7 @@ import { tapRequestSchema, upgradeRequestSchema } from '@tap/shared';
 import { telegramAuth, type AuthedRequest } from '../../common/middleware/auth.js';
 import { rateLimit } from '../../common/middleware/rate-limit.js';
 import { User } from '../user/user.model.js';
-import { applyTaps, buyUpgrade, claimDaily, collectOffline, spin } from './game.service.js';
+import { applyTapBatch, buyUpgrade, claimDaily, collectOffline, spin } from './game.service.js';
 import { buildGameState } from '../user/user.service.js';
 
 export const gameRouter: Router = Router();
@@ -20,7 +20,8 @@ gameRouter.get('/state', async (req: AuthedRequest, res) => {
   res.json(await buildGameState(user));
 });
 
-// POST /game/tap — server-authoritative; body { taps }. Rate-limited per user.
+// POST /game/tap — a client batch; body { batchId, taps }. The per-user token bucket in
+// Redis does the real limiting; this only stops request floods.
 gameRouter.post('/tap', rateLimit(20, 1000), async (req: AuthedRequest, res) => {
   const parsed = tapRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -32,7 +33,7 @@ gameRouter.post('/tap', rateLimit(20, 1000), async (req: AuthedRequest, res) => 
     res.status(404).json({ error: 'User not found' });
     return;
   }
-  res.json(await applyTaps(user, parsed.data.taps));
+  res.json(await applyTapBatch(user, parsed.data));
 });
 
 // POST /game/upgrade — buy the next level of an upgrade; body { key }.

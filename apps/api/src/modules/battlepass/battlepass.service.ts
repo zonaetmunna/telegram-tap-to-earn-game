@@ -5,7 +5,7 @@ import {
   type BattlePassState,
 } from '@tap/shared';
 import type { UserDoc } from '../user/user.model.js';
-import { bumpLeaderboard } from '../leaderboard/leaderboard.service.js';
+import { earn, getWallet } from '../wallet/wallet.service.js';
 import { BattlePassConfigModel } from './battlepass.model.js';
 
 let cache: BattlePass | null = null;
@@ -30,10 +30,10 @@ export function clearSeasonCache(): void {
 }
 
 /** Reset the player's progress when they first meet a new season (base = current earnings). */
-function ensureSeason(user: UserDoc, season: BattlePass): boolean {
+function ensureSeason(user: UserDoc, season: BattlePass, totalEarned: number): boolean {
   if ((user.bpSeasonId ?? 0) === season.seasonId) return false;
   user.bpSeasonId = season.seasonId;
-  user.bpBaseEarned = user.totalEarned;
+  user.bpBaseEarned = totalEarned;
   user.bpPremium = false;
   user.bpClaimedFree = [];
   user.bpClaimedPremium = [];
@@ -42,9 +42,10 @@ function ensureSeason(user: UserDoc, season: BattlePass): boolean {
 
 export async function buildBattlePassState(user: UserDoc): Promise<BattlePassState> {
   const season = await getSeason();
-  if (ensureSeason(user, season)) await user.save();
+  const { totalEarned } = await getWallet(user.telegramId);
+  if (ensureSeason(user, season, totalEarned)) await user.save();
 
-  const xp = Math.max(0, user.totalEarned - (user.bpBaseEarned ?? 0));
+  const xp = Math.max(0, totalEarned - (user.bpBaseEarned ?? 0));
   const rawLevel = Math.floor(xp / season.xpPerLevel);
   const level = Math.min(season.tiers.length, rawLevel);
   const claimedFree = new Set(user.bpClaimedFree ?? []);
@@ -69,6 +70,10 @@ export async function buildBattlePassState(user: UserDoc): Promise<BattlePassSta
   };
 }
 
+function claimKey(user: UserDoc, season: BattlePass, track: string, level: number): string {
+  return `bp:${user.telegramId}:${season.seasonId}:${track}:${level}`;
+}
+
 export type BpClaimResult = { ok: true; reward: number } | { ok: false; error: string };
 
 /** Claim a single tier's reward on the free or premium track. */
@@ -78,12 +83,13 @@ export async function claimTier(
   track: 'free' | 'premium',
 ): Promise<BpClaimResult> {
   const season = await getSeason();
-  ensureSeason(user, season);
+  const { totalEarned } = await getWallet(user.telegramId);
+  ensureSeason(user, season, totalEarned);
 
   const tier = season.tiers.find((t) => t.level === level);
   if (!tier) return { ok: false, error: 'Unknown tier' };
 
-  const xp = Math.max(0, user.totalEarned - (user.bpBaseEarned ?? 0));
+  const xp = Math.max(0, totalEarned - (user.bpBaseEarned ?? 0));
   if (Math.floor(xp / season.xpPerLevel) < level) {
     return { ok: false, error: 'Tier not unlocked yet' };
   }
@@ -91,27 +97,24 @@ export async function claimTier(
   if (track === 'premium') {
     if (!user.bpPremium) return { ok: false, error: 'Premium pass required' };
     if ((user.bpClaimedPremium ?? []).includes(level)) return { ok: false, error: 'Already claimed' };
+    await earn(user.telegramId, tier.premium, 'battlepass', claimKey(user, season, 'premium', level));
     user.bpClaimedPremium = [...(user.bpClaimedPremium ?? []), level];
-    user.balance += tier.premium;
-    user.totalEarned += tier.premium;
     await user.save();
-    bumpLeaderboard(user.telegramId, user.totalEarned);
     return { ok: true, reward: tier.premium };
   }
 
   if ((user.bpClaimedFree ?? []).includes(level)) return { ok: false, error: 'Already claimed' };
+  await earn(user.telegramId, tier.free, 'battlepass', claimKey(user, season, 'free', level));
   user.bpClaimedFree = [...(user.bpClaimedFree ?? []), level];
-  user.balance += tier.free;
-  user.totalEarned += tier.free;
   await user.save();
-  bumpLeaderboard(user.telegramId, user.totalEarned);
   return { ok: true, reward: tier.free };
 }
 
 /** Grant the premium track (called from the Stars payment handler). */
 export async function unlockPremium(user: UserDoc): Promise<void> {
   const season = await getSeason();
-  ensureSeason(user, season);
+  const { totalEarned } = await getWallet(user.telegramId);
+  ensureSeason(user, season, totalEarned);
   user.bpPremium = true;
   await user.save();
 }

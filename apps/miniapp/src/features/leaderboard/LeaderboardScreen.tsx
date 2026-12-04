@@ -16,6 +16,8 @@ export function LeaderboardScreen() {
   const q = useQuery<Leaderboard>({
     queryKey: ['leaderboard', scope],
     queryFn: () => api.getLeaderboard(scope),
+    // Scores move when the server settles taps, every couple of seconds.
+    refetchInterval: 10_000,
   });
 
   const me = q.data?.me;
@@ -41,7 +43,10 @@ export function LeaderboardScreen() {
         </div>
       </div>
 
-      <div className="text-xs text-muted-foreground">{fmt(q.data?.total ?? 0)} players</div>
+      <div className="text-xs text-muted-foreground">
+        {fmt(q.data?.total ?? 0)} players
+        {me ? ` · you are #${fmt(me.rank)}` : ' · tap to get on the board'}
+      </div>
 
       {q.isLoading && <Loading />}
       {q.data?.top.map((e) => {

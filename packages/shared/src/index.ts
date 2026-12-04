@@ -121,16 +121,16 @@ export const gameStateSchema = z.object({
 });
 export type GameState = z.infer<typeof gameStateSchema>;
 
+/** A batch of taps collected on the client. `batchId` lets the server ignore a retried batch. */
 export const tapRequestSchema = z.object({
+  batchId: z.string().uuid(),
   taps: z.number().int().positive().max(10_000),
 });
 export type TapRequest = z.infer<typeof tapRequestSchema>;
 
 export const tapResponseSchema = z.object({
-  balance: z.number(),
-  totalEarned: z.number(),
-  energy: z.number(),
   applied: z.number().int().nonnegative(), // how many taps the server actually counted
+  energy: z.number(),
 });
 export type TapResponse = z.infer<typeof tapResponseSchema>;
 

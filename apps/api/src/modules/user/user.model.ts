@@ -8,12 +8,8 @@ const userSchema = new Schema(
     lastName: String,
     photoUrl: String,
 
-    balance: { type: Number, default: 0 },
-    totalEarned: { type: Number, default: 0 },
+    // Coins live in the Postgres ledger and energy in Redis; see wallet and tap modules.
     claimable: { type: Number, default: 0 }, // reserved for the B3 on-chain claim
-
-    energy: { type: Number, default: 0 },
-    lastEnergyAt: { type: Date, default: Date.now },
 
     levels: {
       multitap: { type: Number, default: 0 },
@@ -63,9 +59,6 @@ const userSchema = new Schema(
   },
   { timestamps: true },
 );
-
-// Keeps the MongoDB leaderboard sort fast when running without Redis.
-userSchema.index({ totalEarned: -1 });
 
 export type UserSchemaType = InferSchemaType<typeof userSchema>;
 export type UserDoc = HydratedDocument<UserSchemaType>;

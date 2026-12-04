@@ -6,6 +6,8 @@
   "packageManager": "pnpm@11.7.0",
   "scripts": {
     "build:shared": "pnpm --filter @tap/shared build",
+    "build:packages": "pnpm --filter @tap/shared --filter @tap/ledger build",
+    "db:migrate": "pnpm --filter @tap/ledger db:migrate",
     "dev": "pnpm -r --parallel dev",
     "dev:api": "pnpm --filter @tap/api dev",
     "dev:miniapp": "pnpm --filter @tap/miniapp dev",

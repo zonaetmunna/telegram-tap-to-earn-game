@@ -1,11 +1,12 @@
 # Deployment
 
-Free-tier friendly: **frontends → Vercel**, **backend (API + bot) → Render**, **database → MongoDB Atlas**, **Redis → Upstash** (optional).
+Free-tier friendly: **frontends → Vercel**, **backend (API + bot) → Render**, **database → MongoDB Atlas**, **ledger → Render Postgres**, **Redis → Upstash**.
 
 ## 1. Database
 
 - Create a free **MongoDB Atlas** cluster → get the `MONGODB_URI`.
-- (Optional) Create a free **Upstash Redis** → get `REDIS_URL` (enables real-time Redis leaderboards; without it the API falls back to MongoDB).
+- Create a free **Upstash Redis** → get `REDIS_URL` (required: taps, energy and the leaderboard live there).
+- The Render blueprint creates the `tap-ledger` Postgres database and wires `DATABASE_URL`; migrations run on each start.
 
 ## 2. Backend → Render
 
@@ -13,7 +14,7 @@ The repo has a [`render.yaml`](../render.yaml) blueprint.
 
 1. Push the repo to GitHub.
 2. Render → **New → Blueprint** → pick the repo. It creates the `tap-api` web service.
-3. Set the `sync: false` env vars: `MONGODB_URI`, `BOT_TOKEN`, `BOT_USERNAME`, `MINIAPP_URL`, `CORS_ORIGINS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `REDIS_URL` if used. (`JWT_SECRET` is generated.)
+3. Set the `sync: false` env vars: `MONGODB_URI`, `BOT_TOKEN`, `BOT_USERNAME`, `MINIAPP_URL`, `CORS_ORIGINS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `REDIS_URL`. (`JWT_SECRET` is generated.)
 4. After first deploy, run the seed once (Render Shell): `pnpm --filter @tap/api seed`.
 
 Health check: `GET /health`.
