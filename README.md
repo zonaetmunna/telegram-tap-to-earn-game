@@ -54,3 +54,10 @@ sequenceDiagram
 ```
 
 The balance shown to the player is the ledger balance plus whatever is still pending in Redis, so coins don't appear to lag behind taps.
+
+## Versions
+
+| Version | Stack | Where |
+|---|---|---|
+| v1 | Express, MongoDB, Redis, grammY; balances in MongoDB | tag `v1.0.0` |
+| v2 | Same base + PostgreSQL double-entry ledger (Drizzle), Redis tap limits and leaderboard | branch `v2` (becomes `main`, tag `v2.0.0`) |
