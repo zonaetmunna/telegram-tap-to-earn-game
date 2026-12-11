@@ -1,51 +1,123 @@
-# b2-tap-to-earn
+# Tap-to-Earn — Telegram Mini App Game
 
-**Tap-to-Earn Game** — a Telegram Mini App clicker (Notcoin / Hamster-style) with off-chain `$TAP` coins, built as a pnpm monorepo. Project **B2** of the [Telegram Mastery roadmap](../telegram-mastery/telegram-mastery.md#project-b2--tap-to-earn-game).
+A tap-to-earn clicker game (Notcoin / Hamster Kombat style) that runs as a Telegram Mini App. The server owns all game state, so coins, energy, and rewards cannot be forged from the client.
 
-📄 **Spec:** [`docs/SPEC.md`](docs/SPEC.md) · 🛠️ [Development](docs/development.md) · 🚀 [Deploy](docs/deploy.md)
+![CI](https://github.com/zonaetmunna/b2-tap-to-earn/actions/workflows/ci.yml/badge.svg)
 
-## Structure (planned)
+## What it does
+
+- **Core tap loop** — tap a coin to earn, limited by energy that regenerates over time. Upgrades (Multitap, Energy Limit, Recharge, Auto-Farm) are bought with coins, and Auto-Farm pays offline earnings when the player returns.
+- **Retention features** — daily streak rewards, a daily lucky spin, tasks, referrals via bot deep links, clans (squads) with their own leaderboard, and a seasonal battle pass with free and premium tracks.
+- **Leaderboards** — global and weekly rankings stored in Redis sorted sets, with a MongoDB fallback when Redis is not configured.
+- **Monetization** — in-app store paid with **Telegram Stars** (energy refills, coin packs, premium battle pass) and rewarded ads through Adsgram, with daily caps and cooldowns.
+- **Token preview** — players can save a TON wallet address and see their claimable `$TAP` balance (off-chain for now; the on-chain claim is scaffolded).
+- **Admin panel** — dashboard and analytics, user management (ban, adjust), live economy config editor, battle pass editor, task CRUD, leaderboard view, and broadcasts.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  P[Player in Telegram] -->|/start| BOT[grammY bot]
+  BOT -->|Play button| MA[Mini App<br/>React 19 + Vite]
+  MA -->|batched taps, REST + JWT| API[Express API<br/>game engine]
+  AD[Admin panel] -->|REST + JWT| API
+  API --- BOT
+  BOT -->|Stars invoices + payments| TG[Telegram Bot API]
+  API --> DB[(MongoDB)]
+  API --> R[(Redis<br/>leaderboards)]
+  SH[packages/shared<br/>Zod schemas + game math] -.-> MA
+  SH -.-> API
+```
+
+The bot runs **inside the API process**: webhook mode in production, long polling in development.
+
+## Tech stack
+
+| Area | Tech |
+| --- | --- |
+| Mini App | React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui, `@telegram-apps/sdk-react`, Zustand |
+| Admin panel | React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui, TanStack Query |
+| API | Node.js 22, Express 5, TypeScript, Mongoose (MongoDB), ioredis, Zod, JWT |
+| Bot & payments | grammY, Telegram Stars (`XTR` invoices) |
+| Ads | Adsgram rewarded ads (simulated in dev when no block ID is set) |
+| Shared | `@tap/shared` — Zod schemas, types, and pure game-math functions |
+| Tooling | pnpm workspaces, oxlint, GitHub Actions, Render, Vercel |
+
+## Key engineering decisions
+
+- **Server-authoritative game state.** The client only sends a tap count. The API recomputes energy from timestamps, applies only as many taps as energy allows, and credits coins itself (`apps/api/src/modules/game/game.service.ts`). Upgrade costs, daily rewards, spins, and ad rewards are all validated on the server.
+- **Optimistic UI with batched sync.** The Mini App updates the counter instantly and syncs taps to the API every 1.5 s, so the game feels fast without one request per tap.
+- **Layered anti-cheat.** Tap requests are capped by schema and rate-limited per user (20 requests/second). Referral bonuses are refused for same-IP self-referrals and for IPs with too many signups in 24 hours, and suspicious accounts are flagged for admin review.
+- **Shared game math.** Energy regen, offline earnings, and daily-streak logic live in `packages/shared` as pure functions, so client previews and server results use the same formulas.
+- **Redis is optional.** Leaderboards use Redis sorted sets (`ZADD` / `ZREVRANGE` / `ZREVRANK`) when `REDIS_URL` is set, and fall back to MongoDB queries otherwise, so the project runs on a single free instance.
+- **Telegram `initData` is verified** with HMAC-SHA256 against the bot token before a JWT is issued. A dev-only identity is accepted outside production for browser testing.
+
+## Project structure
 
 ```text
 apps/
-  miniapp/   Game Mini App   (React 19 + Vite + Tailwind v4 + shadcn/ui + @telegram-apps/sdk-react)
-  admin/     Admin panel     (React 19 + Vite + Tailwind v4 + shadcn/ui + TanStack Query)
-  api/       Backend + game engine (Node + Express + TS + MongoDB + Redis)
-             ↳ the Telegram bot (grammY) runs IN-PROCESS here
+  api/        Express API + in-process grammY bot
+    src/modules/   game, leaderboard, referral, task, clan, battlepass,
+                   store, ads, token, fraud, analytics, admin, bot, auth
+    src/infra/     MongoDB and Redis clients
+  miniapp/    Game Mini App (Tap, Boost, Earn, Friends, Rank tabs + store, clans, battle pass, spin, token)
+  admin/      Admin panel (dashboard, users, economy config, tasks, battle pass, broadcast, analytics)
 packages/
-  shared/    @b2/shared — Zod schemas + TS types (single source of truth)
+  shared/     @tap/shared — schemas, types, game formulas
+docs/         SPEC, BUSINESS, development and deployment guides
+render.yaml   Render blueprint for the backend
 ```
 
-## What makes it a game (not a form)
+## Getting started
 
-The **server owns the truth**: the client only reports taps, the API validates energy and computes coins. See [server-authoritative engine & anti-cheat](docs/SPEC.md#3-server-authoritative-engine--anti-cheat-critical).
-
-## Quick start
+**Prerequisites:** Node.js 22 (see `.node-version`), pnpm, MongoDB. Redis and a bot token are optional for local play.
 
 ```bash
 pnpm install
-pnpm build:shared                 # build @tap/shared once (apps import it)
-cp apps/api/.env.example apps/api/.env   # fill in as needed
-
-pnpm dev                          # api :4000 + miniapp :5173 + admin :5174 in parallel
+pnpm build:shared                         # build @tap/shared once (apps import it)
+cp apps/api/.env.example apps/api/.env
+cp apps/miniapp/.env.example apps/miniapp/.env
+pnpm seed                                 # admin user, default economy config, sample tasks
+pnpm dev                                  # api :4000, miniapp :5173, admin :5174
 # or: pnpm dev:api | pnpm dev:miniapp | pnpm dev:admin
 ```
 
-## Features (all built ✅)
+### Environment variables
 
-| Area | What's in |
+`apps/api/.env`:
+
+| Variable | Description |
 | --- | --- |
-| **Auth** | Telegram `initData` → JWT (+ dev identity for browser play); admin email/password → JWT |
-| **Tap loop** | Server-authoritative taps, energy with regen, optimistic client + batched sync, anti-cheat cap + rate limit |
-| **Upgrades** | Multitap · Energy Limit · Recharge · Auto-Farm (leveled cost tables) + offline earnings |
-| **Social** | Referrals (deep-link + bonus), daily streak rewards, tasks (link/invite/balance) |
-| **Leaderboard** | Global + weekly — Redis sorted sets, MongoDB fallback |
-| **Game UI** | 5-tab Mini App (Tap · Boost · Earn · Friends · Rank), Telegram theme + haptics |
-| **Admin** | Dashboard, users (ban/adjust), live economy config editor, task CRUD, broadcast |
-| **Bot** | grammY `/start` → **Play** WebApp button; broadcast delivery |
+| `NODE_ENV`, `PORT` | Mode and server port |
+| `MONGODB_URI` | MongoDB connection string |
+| `REDIS_URL` | Redis / Upstash URL; leave empty to use the MongoDB fallback |
+| `JWT_SECRET` | Secret for player and admin tokens |
+| `BOT_TOKEN` | Telegram bot token; leave empty to disable the bot |
+| `BOT_USERNAME` | Bot username (no `@`), used for referral links |
+| `MINIAPP_URL` | Public Mini App URL for the bot's Play button |
+| `CORS_ORIGINS` | Comma-separated allowed origins (or `*`) |
+| `PUBLIC_URL`, `WEBHOOK_SECRET` | Webhook base URL and secret (optional; on Render, `RENDER_EXTERNAL_URL` is used) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Admin login credentials |
 
-## Status
+`apps/miniapp/.env`: `VITE_API_URL` (API base URL) and `VITE_ADSGRAM_BLOCK_ID` (optional; empty simulates ads).
+The admin panel reads `VITE_API_URL` and defaults to `http://localhost:4000`.
 
-✅ **All 7 build phases complete** — every app builds/typechecks clean and the API is verified end-to-end (auth, tap+anti-cheat, upgrades, daily/tasks/referrals, leaderboard, admin). Coins are off-chain in B2; the on-chain `$TAP` Jetton + claim come in **B3**.
+### Checks
 
-▶️ **Next:** add a real `BOT_TOKEN`, then deploy (see [docs/deploy.md](docs/deploy.md)). Production hardening: bot webhook, Redis in prod.
+```bash
+pnpm typecheck    # type-check all packages
+pnpm -r build     # build all packages (same as CI)
+```
+
+## Deployment
+
+- **Backend (API + bot):** Render web service from [`render.yaml`](render.yaml), health check at `/health`. In production the bot registers a webhook at `/telegram/webhook`.
+- **Frontends:** Mini App and admin panel on Vercel (each app has a `vercel.json`), deployed by [`.github/workflows/deploy-frontends.yml`](.github/workflows/deploy-frontends.yml).
+- **Data:** MongoDB Atlas; Upstash Redis optional.
+- **CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) builds the shared package, then type-checks and builds all apps on every push and pull request to `main`.
+
+Details: [`docs/development.md`](docs/development.md), [`docs/deploy.md`](docs/deploy.md), [`docs/SPEC.md`](docs/SPEC.md).
+
+---
+
+Built by Md. Zonaet Hossain Munna — [LinkedIn](https://www.linkedin.com/in/md-zonaet-hossain-munna-22b909216/)
