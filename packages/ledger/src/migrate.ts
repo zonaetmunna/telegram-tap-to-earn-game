@@ -1,6 +1,5 @@
-import { fileURLToPath } from 'node:url';
-import { migrate } from 'drizzle-orm/postgres-js/migrator';
-import { createLedgerDb } from './index.js';
+import { createLedgerDb } from './client.js';
+import { migrateLedger } from './migrator.js';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -9,6 +8,6 @@ if (!url) {
 }
 
 const { db, close } = createLedgerDb(url);
-await migrate(db, { migrationsFolder: fileURLToPath(new URL('../migrations', import.meta.url)) });
+await migrateLedger(db);
 await close();
 console.log('ledger migrations applied');
