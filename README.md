@@ -18,10 +18,12 @@ A Telegram Mini App clicker (Notcoin / Hamster style) with off-chain coins, buil
 ## Quick start
 
 ```bash
-pnpm install && pnpm build:packages
+pnpm install --frozen-lockfile && pnpm build:packages
+docker compose up -d --wait
 cp apps/api/.env.example apps/api/.env
-DATABASE_URL=postgres://tap:tap@127.0.0.1:5432/tap pnpm db:migrate
+DATABASE_URL=postgres://tap:tap@127.0.0.1:15460/tap pnpm db:migrate
 pnpm seed && pnpm dev
+pnpm test   # ledger + API tests against the compose services
 ```
 
 ## How taps become coins

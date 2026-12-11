@@ -21,7 +21,8 @@ apps/api/src/
   app.ts                Express app and route mounting
   config/env.ts         env vars (zod)
   infra/                db.ts (Mongo), redis.ts, ledger.ts (Postgres client + account keys)
-  common/               auth middleware, request rate limit, initData + JWT helpers
+  common/               auth middleware, Redis request rate limit, init-data.ts (Telegram
+                        signature check), security.ts (JWT, passwords)
   modules/
     game/               /game routes: state, tap, upgrade, daily, spin, offline
     tap/                tap.scripts.ts (Lua), tap.service.ts (batch, energy),
@@ -30,13 +31,17 @@ apps/api/src/
                         apart from the tap flusher
     leaderboard/        Redis sorted sets
     user/ task/ clan/ referral/ battlepass/ ads/ store/ token/ admin/ bot/ notifications/
+apps/api/tests/         vitest against real Redis, Postgres, MongoDB (see docs/how-to-run.md)
 packages/ledger/
   src/schema.ts         accounts, ledger_entries
   src/client.ts         createLedgerDb
   src/postings.ts       credit, transfer (one transaction each)
   src/queries.ts        getBalance, getBalances, getSupply
+  src/migrator.ts       migrateLedger(), used by the migrate script and the tests
   migrations/           SQL migrations (drizzle-kit format)
+  tests/                ledger tests against real Postgres
 packages/shared/src/    one file per area: config, user, game, engine, leaderboard, ...
+docker-compose.yml      Postgres, Redis, MongoDB for dev and tests
 apps/miniapp/src/shared/store/
   game.store.ts         zustand store
   tap-sync.ts           sends tap batches
