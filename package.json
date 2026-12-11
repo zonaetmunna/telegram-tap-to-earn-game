@@ -5,14 +5,22 @@
   "type": "module",
   "packageManager": "pnpm@11.7.0",
   "scripts": {
-    "build:shared": "pnpm --filter @tap/shared build",
-    "build:packages": "pnpm --filter @tap/shared --filter @tap/ledger build",
-    "db:migrate": "pnpm --filter @tap/ledger db:migrate",
     "dev": "pnpm -r --parallel dev",
     "dev:api": "pnpm --filter @tap/api dev",
     "dev:miniapp": "pnpm --filter @tap/miniapp dev",
     "dev:admin": "pnpm --filter @tap/admin dev",
+    "build": "pnpm -r build",
+    "build:shared": "pnpm --filter @tap/shared build",
+    "build:packages": "pnpm --filter @tap/shared --filter @tap/ledger build",
+    "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "pnpm --filter @tap/ledger db:migrate",
     "seed": "pnpm --filter @tap/api seed"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
   }
 }
