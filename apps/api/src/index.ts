@@ -16,7 +16,7 @@ async function main(): Promise<void> {
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {
-    console.log(`🚀 API on http://localhost:${env.PORT}`);
+    console.log(`API on http://localhost:${env.PORT}`);
   });
 
   // Write pending tap coins to the ledger before the process goes away.

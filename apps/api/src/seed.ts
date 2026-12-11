@@ -30,7 +30,7 @@ async function seed(): Promise<void> {
     { upsert: true },
   );
 
-  console.log('✅ Seeded GameConfig + admin');
+  console.log('seeded game config, admin and sample tasks');
   console.log(`   Admin login: ${email} / ${password}`);
   await mongoose.disconnect();
 }

@@ -45,7 +45,7 @@ function registerHandlers(b: Bot): void {
 
 export async function startBot(): Promise<void> {
   if (!bot) {
-    console.warn('⚠️  BOT_TOKEN not set — bot disabled for now');
+    console.warn('BOT_TOKEN is not set, so the Telegram bot is disabled. Get a token from @BotFather to enable it.');
     return;
   }
 
@@ -53,13 +53,13 @@ export async function startBot(): Promise<void> {
 
   if (useWebhook) {
     await bot.api.setWebhook(`${publicUrl}${WEBHOOK_PATH}`, { secret_token: secretToken });
-    console.log(`🤖 webhook registered → ${publicUrl}${WEBHOOK_PATH}`);
+    console.log(`bot webhook registered at ${publicUrl}${WEBHOOK_PATH}`);
     return;
   }
 
   // Dev: clear any stale webhook, then long-poll.
   await bot.api.deleteWebhook().catch(() => {});
   void bot.start({
-    onStart: (i) => console.log(`🤖 @${i.username} bot running (polling)`),
+    onStart: (i) => console.log(`bot @${i.username} polling`),
   });
 }
