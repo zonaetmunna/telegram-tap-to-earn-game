@@ -9,7 +9,7 @@ import {
   type UserLevels,
   type UserPublic,
 } from '@tap/shared';
-import type { TgUser } from '../../common/security.js';
+import type { TgUser } from '../../common/init-data.js';
 import { User, type UserDoc } from './user.model.js';
 import { getConfig } from '../game-config/game-config.service.js';
 import { evaluateReferral, flagUser } from '../fraud/fraud.service.js';

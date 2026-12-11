@@ -1,12 +1,7 @@
 import { Router } from 'express';
-import { isProd } from '../../config/env.js';
-import {
-  signAdminToken,
-  signUserToken,
-  verifyInitData,
-  verifyPassword,
-  type TgUser,
-} from '../../common/security.js';
+import { env, isProd } from '../../config/env.js';
+import { verifyInitData, type TgUser } from '../../common/init-data.js';
+import { signAdminToken, signUserToken, verifyPassword } from '../../common/security.js';
 import { AdminUser } from '../admin/admin-user.model.js';
 import { collectOffline } from '../game/game.service.js';
 import { recordActivity } from '../analytics/analytics.service.js';
@@ -24,7 +19,8 @@ authRouter.post('/telegram', async (req, res) => {
   let tg: TgUser | null = null;
   let startParam: string | undefined;
 
-  const verified = typeof initData === 'string' ? verifyInitData(initData) : null;
+  const verified =
+    typeof initData === 'string' && env.BOT_TOKEN ? verifyInitData(initData, env.BOT_TOKEN) : null;
   if (verified) {
     tg = verified.user;
     startParam = verified.startParam;
