@@ -44,28 +44,35 @@ export async function upsertUser(tg: TgUser, startParam?: string, ip?: string): 
   let rewardReferrer: number | null = null;
   if (startParam?.startsWith('ref_')) {
     const refId = Number(startParam.slice(4));
-    if (refId && refId !== tg.id) {
-      const referrer = await User.findOne({ telegramId: refId });
-      if (referrer) {
-        user.referredBy = refId;
-        const verdict = await evaluateReferral(referrer, ip);
-        if (verdict.grant) {
-          referrer.referralCount += 1;
-          await referrer.save();
-          rewardReferrer = refId;
-        } else {
-          flagUser(user, `referral:${verdict.reason}`);
-        }
-      }
+    const referrer = refId && refId !== tg.id ? await User.findOne({ telegramId: refId }) : null;
+    if (referrer) {
+      user.referredBy = refId;
+      const verdict = await evaluateReferral(referrer, ip);
+      if (verdict.grant) rewardReferrer = refId;
+      else flagUser(user, `referral:${verdict.reason}`);
     }
   }
 
-  await user.save();
+  try {
+    await user.save();
+  } catch (err) {
+    // A parallel login created the player first (the Mini App can bootstrap twice);
+    // that request also handled the referral, so just return its document.
+    const winner = isDuplicateKey(err) ? await User.findOne({ telegramId: tg.id }) : null;
+    if (!winner) throw err;
+    return winner;
+  }
+
   if (rewardReferrer !== null) {
+    await User.updateOne({ telegramId: rewardReferrer }, { $inc: { referralCount: 1 } });
     await earn(tg.id, config.referralBonus, 'referral', `referral:${tg.id}:invitee`);
     await earn(rewardReferrer, config.referralBonus, 'referral', `referral:${tg.id}:referrer`);
   }
   return user;
+}
+
+function isDuplicateKey(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && 'code' in err && err.code === 11000;
 }
 
 /** Normalize the (schema-nullable) levels subdoc into a plain object. */

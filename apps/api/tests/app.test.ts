@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import { User } from '../src/modules/user/user.model.js';
 import { flushAll } from '../src/modules/tap/tap-flush.service.js';
 
 const app = createApp();
@@ -42,6 +43,18 @@ describe('API smoke test', () => {
     await flushAll();
     const board = await request(app).get('/leaderboard?scope=global').set(auth);
     expect(board.body.me).toMatchObject({ rank: 1, totalEarned: 20, name: 'Dev' });
+  });
+
+  it('creates a new player once when the app logs in twice at the same time', async () => {
+    await login(50, 'Referrer');
+    const body = { devUser: { id: 51, first_name: 'New' }, startParam: 'ref_50' };
+    const results = await Promise.all(
+      Array.from({ length: 4 }, () => request(app).post('/auth/telegram').send(body)),
+    );
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+
+    expect(await User.countDocuments({ telegramId: 51 })).toBe(1);
+    expect((await User.findOne({ telegramId: 50 }))?.referralCount).toBe(1);
   });
 
   it('answers 429 when tap requests flood in', async () => {
