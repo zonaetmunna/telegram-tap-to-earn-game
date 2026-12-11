@@ -22,7 +22,7 @@ gameRouter.get('/state', async (req: AuthedRequest, res) => {
 
 // POST /game/tap — a client batch; body { batchId, taps }. The per-user token bucket in
 // Redis does the real limiting; this only stops request floods.
-gameRouter.post('/tap', rateLimit(20, 1000), async (req: AuthedRequest, res) => {
+gameRouter.post('/tap', rateLimit('tap', 20, 1000), async (req: AuthedRequest, res) => {
   const parsed = tapRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Invalid tap request' });

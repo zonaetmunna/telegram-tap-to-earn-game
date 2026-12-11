@@ -12,7 +12,7 @@ adsRouter.use(telegramAuth);
 // POST /ads/reward — grant the reward after a rewarded ad completes. Body { type }.
 // (MVP trusts the client + caps/cooldown; a production hardening is Adsgram's
 //  server-side reward callback, which would call this path with a verified userid.)
-adsRouter.post('/reward', rateLimit(10, 60_000), async (req: AuthedRequest, res) => {
+adsRouter.post('/reward', rateLimit('ads', 10, 60_000), async (req: AuthedRequest, res) => {
   const parsed = adRewardTypeSchema.safeParse(req.body?.type);
   const type = parsed.success ? parsed.data : 'energy';
   const user = await User.findById(req.userId);
