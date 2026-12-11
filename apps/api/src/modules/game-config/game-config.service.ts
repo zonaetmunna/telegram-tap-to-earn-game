@@ -13,11 +13,7 @@ export async function getConfig(): Promise<GameConfig> {
 }
 
 export async function saveConfig(config: GameConfig): Promise<GameConfig> {
-  await GameConfigModel.findByIdAndUpdate(
-    'singleton',
-    { data: config },
-    { upsert: true },
-  );
+  await GameConfigModel.findByIdAndUpdate('singleton', { data: config }, { upsert: true });
   cache = config;
   return config;
 }

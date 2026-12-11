@@ -69,7 +69,9 @@ export function Analytics() {
         <BarChart title="Revenue / day" data={d?.revenue ?? []} unit="⭐" />
       </div>
 
-      <p className="text-xs text-muted-foreground">Last 14 days · UTC · hover a bar for its value.</p>
+      <p className="text-xs text-muted-foreground">
+        Last 14 days · UTC · hover a bar for its value.
+      </p>
     </div>
   );
 }

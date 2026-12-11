@@ -23,10 +23,7 @@ async function clanTotals(): Promise<ClanTotal[]> {
     .map((g) => ({
       _id: g._id,
       members: g.telegramIds.length,
-      totalEarned: g.telegramIds.reduce(
-        (sum, id) => sum + (wallets.get(id)?.totalEarned ?? 0),
-        0,
-      ),
+      totalEarned: g.telegramIds.reduce((sum, id) => sum + (wallets.get(id)?.totalEarned ?? 0), 0),
     }))
     .sort((a, b) => b.totalEarned - a.totalEarned);
 }
@@ -88,9 +85,17 @@ export async function createClan(
   if (user.clanId) return { ok: false, error: 'Leave your current squad first' };
   const trimmed = (name ?? '').trim().slice(0, 20);
   if (trimmed.length < 3) return { ok: false, error: 'Name must be 3–20 characters' };
-  const paid = await spend(user.telegramId, CLAN_CREATE_COST, 'clan:create', `clan:${randomUUID()}`);
+  const paid = await spend(
+    user.telegramId,
+    CLAN_CREATE_COST,
+    'clan:create',
+    `clan:${randomUUID()}`,
+  );
   if (!paid) {
-    return { ok: false, error: `Need ${CLAN_CREATE_COST.toLocaleString()} coins to create a squad` };
+    return {
+      ok: false,
+      error: `Need ${CLAN_CREATE_COST.toLocaleString()} coins to create a squad`,
+    };
   }
   const clan = await Clan.create({
     name: trimmed,

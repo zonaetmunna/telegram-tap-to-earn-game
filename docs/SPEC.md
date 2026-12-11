@@ -10,12 +10,12 @@ This is the single source of truth for the **full application** — we build the
 
 Three apps + one shared package, in a pnpm monorepo (same shape as `ecommerce-tg-bot`):
 
-| App | Stack | Who uses it |
-| --- | --- | --- |
-| `apps/miniapp` | React 19 + Vite + Tailwind v4 + shadcn/ui + `@telegram-apps/sdk-react` | **Players** — tap & play inside Telegram |
-| `apps/admin` | React 19 + Vite + Tailwind v4 + shadcn/ui + TanStack Query | **Owner/staff** — tune economy, manage users/tasks |
-| `apps/api` | Node + Express + TypeScript + MongoDB (Mongoose) + Redis + grammY (in-process bot) | Backend + game engine for both frontends |
-| `packages/shared` | TypeScript + Zod | Shared types & validation (one source of truth) |
+| App               | Stack                                                                              | Who uses it                                        |
+| ----------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `apps/miniapp`    | React 19 + Vite + Tailwind v4 + shadcn/ui + `@telegram-apps/sdk-react`             | **Players** — tap & play inside Telegram           |
+| `apps/admin`      | React 19 + Vite + Tailwind v4 + shadcn/ui + TanStack Query                         | **Owner/staff** — tune economy, manage users/tasks |
+| `apps/api`        | Node + Express + TypeScript + MongoDB (Mongoose) + Redis + grammY (in-process bot) | Backend + game engine for both frontends           |
+| `packages/shared` | TypeScript + Zod                                                                   | Shared types & validation (one source of truth)    |
 
 ```text
 Player ──► Telegram Bot (/start, deep-link ref) ──► "Play" WebApp button ──► Game Mini App
@@ -54,7 +54,7 @@ A player earns **`$TAP` coins** by tapping. Tapping is limited by **energy**. Ev
 
 ## 3. Server-authoritative engine & anti-cheat (critical)
 
-**The client is never trusted.** The browser only sends *intent* ("the user tapped N times"); the server decides what actually happened. This is the core skill of B2.
+**The client is never trusted.** The browser only sends _intent_ ("the user tapped N times"); the server decides what actually happened. This is the core skill of B2.
 
 **Tap flow (batched):**
 
@@ -69,7 +69,7 @@ A player earns **`$TAP` coins** by tapping. Tapping is limited by **energy**. Ev
 
 - **Rate limit** per user (Redis) — cap requests/sec and taps/request to a plausible max.
 - **Bounds check** — reject absurd `N` (e.g. > `maxEnergy`).
-- All economy math (upgrade costs, rewards, offline earnings) is computed **server-side** from config; requests only name *which* action.
+- All economy math (upgrade costs, rewards, offline earnings) is computed **server-side** from config; requests only name _which_ action.
 - Upgrade purchase is transactional: verify cost ≤ balance, deduct, apply level — atomically.
 
 ---
@@ -146,16 +146,16 @@ A player earns **`$TAP` coins** by tapping. Tapping is limited by **energy**. Ev
 
 ## 8. Build phases
 
-| Phase | Goal | Deliverable |
-| --- | --- | --- |
-| **0. Foundation** | Monorepo + shared types + app skeletons that install & run | scaffold (this step next) |
-| **1. Auth + state** | initData→JWT, `GET /game/state`, User model, seed config | player logs in, sees empty state |
-| **2. Tap loop** | Tap screen + batched `POST /game/tap` + energy engine | tapping earns coins server-side |
-| **3. Upgrades + offline** | Boosts screen + `POST /game/upgrade` + offline earnings | full core economy |
-| **4. Social** | Referrals, daily rewards, tasks | retention loops work |
-| **5. Leaderboard** | Redis sorted sets + UI | live global/weekly ranks |
-| **6. Admin** | Login, dashboard, users, economy config, tasks, broadcast | game is operable/tunable |
-| **7. Polish + deploy** | Theme, sound, haptics, animations, anti-cheat hardening, deploy | shippable full app |
+| Phase                     | Goal                                                            | Deliverable                      |
+| ------------------------- | --------------------------------------------------------------- | -------------------------------- |
+| **0. Foundation**         | Monorepo + shared types + app skeletons that install & run      | scaffold (this step next)        |
+| **1. Auth + state**       | initData→JWT, `GET /game/state`, User model, seed config        | player logs in, sees empty state |
+| **2. Tap loop**           | Tap screen + batched `POST /game/tap` + energy engine           | tapping earns coins server-side  |
+| **3. Upgrades + offline** | Boosts screen + `POST /game/upgrade` + offline earnings         | full core economy                |
+| **4. Social**             | Referrals, daily rewards, tasks                                 | retention loops work             |
+| **5. Leaderboard**        | Redis sorted sets + UI                                          | live global/weekly ranks         |
+| **6. Admin**              | Login, dashboard, users, economy config, tasks, broadcast       | game is operable/tunable         |
+| **7. Polish + deploy**    | Theme, sound, haptics, animations, anti-cheat hardening, deploy | shippable full app               |
 
 ---
 

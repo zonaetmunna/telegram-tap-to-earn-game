@@ -25,8 +25,18 @@ describe('credit', () => {
   });
 
   it('ignores a repeated idempotency key', async () => {
-    const first = await credit(db, { to: 'user:1', amount: 100, reason: 'taps', idempotencyKey: 'same' });
-    const again = await credit(db, { to: 'user:1', amount: 100, reason: 'taps', idempotencyKey: 'same' });
+    const first = await credit(db, {
+      to: 'user:1',
+      amount: 100,
+      reason: 'taps',
+      idempotencyKey: 'same',
+    });
+    const again = await credit(db, {
+      to: 'user:1',
+      amount: 100,
+      reason: 'taps',
+      idempotencyKey: 'same',
+    });
 
     expect(first.applied).toBe(true);
     expect(again.applied).toBe(false);
@@ -34,7 +44,13 @@ describe('credit', () => {
   });
 
   it('can skip totalEarned for manual corrections', async () => {
-    await credit(db, { to: 'user:1', amount: 50, reason: 'admin', idempotencyKey: 'a', countAsEarned: false });
+    await credit(db, {
+      to: 'user:1',
+      amount: 50,
+      reason: 'admin',
+      idempotencyKey: 'a',
+      countAsEarned: false,
+    });
     expect(await getBalance(db, 'user:1')).toEqual({ balance: 50, totalEarned: 0 });
   });
 
@@ -48,7 +64,13 @@ describe('credit', () => {
 describe('transfer', () => {
   it('moves coins to the sink when the player can afford it', async () => {
     await credit(db, { to: 'user:1', amount: 300, reason: 'taps', idempotencyKey: 'c' });
-    await transfer(db, { from: 'user:1', to: SINK_ACCOUNT, amount: 120, reason: 'upgrade', idempotencyKey: 't' });
+    await transfer(db, {
+      from: 'user:1',
+      to: SINK_ACCOUNT,
+      amount: 120,
+      reason: 'upgrade',
+      idempotencyKey: 't',
+    });
 
     expect(await getBalance(db, 'user:1')).toEqual({ balance: 180, totalEarned: 300 });
     expect((await getBalance(db, SINK_ACCOUNT)).balance).toBe(120);
@@ -58,7 +80,13 @@ describe('transfer', () => {
   it('refuses to overdraw and writes nothing', async () => {
     await credit(db, { to: 'user:1', amount: 100, reason: 'taps', idempotencyKey: 'c' });
     await expect(
-      transfer(db, { from: 'user:1', to: SINK_ACCOUNT, amount: 101, reason: 'upgrade', idempotencyKey: 't' }),
+      transfer(db, {
+        from: 'user:1',
+        to: SINK_ACCOUNT,
+        amount: 101,
+        reason: 'upgrade',
+        idempotencyKey: 't',
+      }),
     ).rejects.toThrow(InsufficientFundsError);
 
     expect((await getBalance(db, 'user:1')).balance).toBe(100);
@@ -76,7 +104,13 @@ describe('transfer', () => {
 
   it('refuses to spend from an account that never earned anything', async () => {
     await expect(
-      transfer(db, { from: 'user:9', to: SINK_ACCOUNT, amount: 1, reason: 'upgrade', idempotencyKey: 't' }),
+      transfer(db, {
+        from: 'user:9',
+        to: SINK_ACCOUNT,
+        amount: 1,
+        reason: 'upgrade',
+        idempotencyKey: 't',
+      }),
     ).rejects.toThrow(InsufficientFundsError);
     expect(await ledgerHealth()).toEqual({ total: 0, drift: 0, negative: 0 });
   });

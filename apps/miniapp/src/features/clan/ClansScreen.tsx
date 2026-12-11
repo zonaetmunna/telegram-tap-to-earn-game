@@ -16,7 +16,10 @@ export function ClansScreen({ onClose }: { onClose: () => void }) {
   const setGameState = useGame((s) => s.setState);
   const qc = useQueryClient();
   const mineQ = useQuery<ClanDetail | null>({ queryKey: ['clan', 'mine'], queryFn: api.myClan });
-  const boardQ = useQuery<ClanSummary[]>({ queryKey: ['clan', 'board'], queryFn: api.clanLeaderboard });
+  const boardQ = useQuery<ClanSummary[]>({
+    queryKey: ['clan', 'board'],
+    queryFn: api.clanLeaderboard,
+  });
   const [name, setName] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -93,7 +96,10 @@ export function ClansScreen({ onClose }: { onClose: () => void }) {
             </div>
             <h2 className="text-sm font-semibold text-muted-foreground">Members</h2>
             {mine.members.map((m) => (
-              <div key={m.telegramId} className="flex items-center gap-3 rounded-xl border bg-card p-3">
+              <div
+                key={m.telegramId}
+                className="flex items-center gap-3 rounded-xl border bg-card p-3"
+              >
                 <div className="min-w-0 flex-1 truncate font-medium">{m.name}</div>
                 <div className="shrink-0 text-sm tabular-nums text-muted-foreground">
                   🪙 {formatNumber(m.totalEarned)}

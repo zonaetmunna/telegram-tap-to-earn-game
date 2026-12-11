@@ -37,8 +37,7 @@ function scaffoldTxHash(seed: string): string {
 }
 
 export type ClaimResult =
-  | { ok: true; amount: number; txHash: string; state: TokenState }
-  | { ok: false; error: string };
+  { ok: true; amount: number; txHash: string; state: TokenState } | { ok: false; error: string };
 
 export async function claimTokens(user: UserDoc): Promise<ClaimResult> {
   if (!user.walletAddress) return { ok: false, error: 'Connect a wallet first' };

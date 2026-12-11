@@ -87,7 +87,9 @@ export function Users() {
                       🚩 Flagged
                     </span>
                   )}
-                  {!u.isBanned && !u.flagged && <span className="text-muted-foreground">Active</span>}
+                  {!u.isBanned && !u.flagged && (
+                    <span className="text-muted-foreground">Active</span>
+                  )}
                 </td>
                 <td className="space-x-1 whitespace-nowrap p-2">
                   <button

@@ -35,7 +35,12 @@ async function debitAccount(tx: LedgerTx, id: number, key: string, amount: numbe
   if (rows.length === 0) throw new InsufficientFundsError(key);
 }
 
-async function creditAccount(tx: LedgerTx, id: number, amount: number, countAsEarned: boolean): Promise<void> {
+async function creditAccount(
+  tx: LedgerTx,
+  id: number,
+  amount: number,
+  countAsEarned: boolean,
+): Promise<void> {
   await tx
     .update(accounts)
     .set({
@@ -93,7 +98,13 @@ async function post(db: LedgerDb, input: PostInput): Promise<PostResult> {
 /** Mint coins into an account. Counts toward `totalEarned` unless told otherwise. */
 export function credit(
   db: LedgerDb,
-  input: { to: string; amount: number; reason: string; idempotencyKey: string; countAsEarned?: boolean },
+  input: {
+    to: string;
+    amount: number;
+    reason: string;
+    idempotencyKey: string;
+    countAsEarned?: boolean;
+  },
 ): Promise<PostResult> {
   return post(db, { ...input, from: REWARDS_ACCOUNT, countAsEarned: input.countAsEarned ?? true });
 }

@@ -9,11 +9,51 @@ import { earn } from '../wallet/wallet.service.js';
 import { Purchase } from './purchase.model.js';
 
 export const PRODUCTS: StoreProduct[] = [
-  { id: 'energy-full', title: 'Full Energy', desc: 'Instantly refill your energy', icon: '⚡', stars: 25, kind: 'energy', amount: 0 },
-  { id: 'coins-small', title: 'Pouch of Coins', desc: '+50,000 coins', icon: '🪙', stars: 15, kind: 'coins', amount: 50_000 },
-  { id: 'coins-medium', title: 'Bag of Coins', desc: '+250,000 coins', icon: '💰', stars: 50, kind: 'coins', amount: 250_000 },
-  { id: 'coins-large', title: 'Chest of Coins', desc: '+1,500,000 coins', icon: '🧰', stars: 150, kind: 'coins', amount: 1_500_000 },
-  { id: 'bp-premium', title: 'Premium Battle Pass', desc: 'Unlock the premium reward track', icon: '🎟️', stars: 100, kind: 'premium', amount: 0 },
+  {
+    id: 'energy-full',
+    title: 'Full Energy',
+    desc: 'Instantly refill your energy',
+    icon: '⚡',
+    stars: 25,
+    kind: 'energy',
+    amount: 0,
+  },
+  {
+    id: 'coins-small',
+    title: 'Pouch of Coins',
+    desc: '+50,000 coins',
+    icon: '🪙',
+    stars: 15,
+    kind: 'coins',
+    amount: 50_000,
+  },
+  {
+    id: 'coins-medium',
+    title: 'Bag of Coins',
+    desc: '+250,000 coins',
+    icon: '💰',
+    stars: 50,
+    kind: 'coins',
+    amount: 250_000,
+  },
+  {
+    id: 'coins-large',
+    title: 'Chest of Coins',
+    desc: '+1,500,000 coins',
+    icon: '🧰',
+    stars: 150,
+    kind: 'coins',
+    amount: 1_500_000,
+  },
+  {
+    id: 'bp-premium',
+    title: 'Premium Battle Pass',
+    desc: 'Unlock the premium reward track',
+    icon: '🎟️',
+    stars: 100,
+    kind: 'premium',
+    amount: 0,
+  },
 ];
 
 /** Products shown in the in-app store grid (battle-pass premium is bought from its own screen). */
@@ -59,5 +99,9 @@ export async function applyPurchase(payload: string, chargeId: string): Promise<
   } else {
     await earn(user.telegramId, product.amount, `store:${product.id}`, `purchase:${chargeId}`);
   }
-  await Purchase.create({ telegramId: user.telegramId, productId: product.id, stars: product.stars });
+  await Purchase.create({
+    telegramId: user.telegramId,
+    productId: product.id,
+    stars: product.stars,
+  });
 }

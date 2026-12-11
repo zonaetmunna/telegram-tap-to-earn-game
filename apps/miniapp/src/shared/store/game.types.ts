@@ -1,4 +1,11 @@
-import type { AdRewardType, DailyState, GameState, TapRequest, UpgradeKey, UpgradeState } from '@tap/shared';
+import type {
+  AdRewardType,
+  DailyState,
+  GameState,
+  TapRequest,
+  UpgradeKey,
+  UpgradeState,
+} from '@tap/shared';
 
 export interface GameStore {
   loaded: boolean;

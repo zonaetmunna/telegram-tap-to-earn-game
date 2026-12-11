@@ -8,25 +8,25 @@ export async function dashboard() {
   const dayAgo = new Date(Date.now() - 86_400_000);
   const [users, active24h, supply, topRef, purchaseAgg, sponsorAgg, flagged, tokenAgg] =
     await Promise.all([
-    User.estimatedDocumentCount(),
-    User.countDocuments({ lastSeenAt: { $gte: dayAgo } }),
-    getCoinSupply(),
-    User.find({ referralCount: { $gt: 0 } })
-      .sort({ referralCount: -1 })
-      .limit(5)
-      .select('firstName username referralCount')
-      .lean(),
-    Purchase.aggregate<{ stars: number; count: number }>([
-      { $group: { _id: null, stars: { $sum: '$stars' }, count: { $sum: 1 } } },
-    ]),
-    TaskModel.aggregate<{ adRevenue: number }>([
-      { $group: { _id: null, adRevenue: { $sum: '$spent' } } },
-    ]),
-    User.countDocuments({ flagged: true }),
-    TokenClaim.aggregate<{ tap: number; count: number }>([
-      { $group: { _id: null, tap: { $sum: '$amount' }, count: { $sum: 1 } } },
-    ]),
-  ]);
+      User.estimatedDocumentCount(),
+      User.countDocuments({ lastSeenAt: { $gte: dayAgo } }),
+      getCoinSupply(),
+      User.find({ referralCount: { $gt: 0 } })
+        .sort({ referralCount: -1 })
+        .limit(5)
+        .select('firstName username referralCount')
+        .lean(),
+      Purchase.aggregate<{ stars: number; count: number }>([
+        { $group: { _id: null, stars: { $sum: '$stars' }, count: { $sum: 1 } } },
+      ]),
+      TaskModel.aggregate<{ adRevenue: number }>([
+        { $group: { _id: null, adRevenue: { $sum: '$spent' } } },
+      ]),
+      User.countDocuments({ flagged: true }),
+      TokenClaim.aggregate<{ tap: number; count: number }>([
+        { $group: { _id: null, tap: { $sum: '$amount' }, count: { $sum: 1 } } },
+      ]),
+    ]);
   const purchases = purchaseAgg[0] ?? { stars: 0, count: 0 };
   const tokens = tokenAgg[0] ?? { tap: 0, count: 0 };
   return {
@@ -93,7 +93,8 @@ export async function updateUser(
     user.flagReasons = [];
   }
   await user.save();
-  if (typeof patch.balanceDelta === 'number') await adjustBalance(user.telegramId, patch.balanceDelta);
+  if (typeof patch.balanceDelta === 'number')
+    await adjustBalance(user.telegramId, patch.balanceDelta);
   const { balance } = await getWallet(user.telegramId);
   return { id: String(user._id), balance, isBanned: user.isBanned, flagged: user.flagged };
 }

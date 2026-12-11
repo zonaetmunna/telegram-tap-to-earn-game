@@ -26,17 +26,12 @@ export function BattlePass() {
   const addTier = () =>
     setSeason({
       ...season,
-      tiers: [
-        ...season.tiers,
-        { level: season.tiers.length + 1, free: 0, premium: 0 },
-      ],
+      tiers: [...season.tiers, { level: season.tiers.length + 1, free: 0, premium: 0 }],
     });
   const removeTier = (i: number) =>
     setSeason({
       ...season,
-      tiers: season.tiers
-        .filter((_, j) => j !== i)
-        .map((t, j) => ({ ...t, level: j + 1 })),
+      tiers: season.tiers.filter((_, j) => j !== i).map((t, j) => ({ ...t, level: j + 1 })),
     });
 
   const save = async () => {

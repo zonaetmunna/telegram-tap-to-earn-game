@@ -73,7 +73,9 @@ export function TokenScreen({ onClose }: { onClose: () => void }) {
           <>
             <div className="rounded-2xl bg-brand p-5 text-center text-white shadow-md">
               <div className="text-sm opacity-90">Your $TAP balance</div>
-              <div className="mt-1 text-4xl font-extrabold tabular-nums">💎 {formatNumber(t.claimed)}</div>
+              <div className="mt-1 text-4xl font-extrabold tabular-nums">
+                💎 {formatNumber(t.claimed)}
+              </div>
               <div className="mt-1 text-xs opacity-80">
                 1 $TAP per {formatNumber(t.rate)} coins earned
               </div>
@@ -81,7 +83,9 @@ export function TokenScreen({ onClose }: { onClose: () => void }) {
 
             <div className="rounded-xl border bg-card p-4 text-center">
               <div className="text-sm text-muted-foreground">Ready to claim</div>
-              <div className="text-2xl font-bold tabular-nums">{formatNumber(t.claimable)} $TAP</div>
+              <div className="text-2xl font-bold tabular-nums">
+                {formatNumber(t.claimable)} $TAP
+              </div>
             </div>
 
             {t.walletAddress ? (

@@ -9,7 +9,12 @@ import { flushAll, flushUser } from '../src/modules/tap/tap-flush.service.js';
 import { recordTapBatch, unflushedCoins } from '../src/modules/tap/tap.service.js';
 import { earn, getWallet, spend } from '../src/modules/wallet/wallet.service.js';
 
-const stats: EffectiveStats = { coinsPerTap: 1, maxEnergy: 1000, regenPerSec: 3, autoFarmPerSec: 0 };
+const stats: EffectiveStats = {
+  coinsPerTap: 1,
+  maxEnergy: 1000,
+  regenPerSec: 3,
+  autoFarmPerSec: 0,
+};
 
 async function expectBalancedLedger(): Promise<void> {
   const rewards = await getBalance(ledger, REWARDS_ACCOUNT);
@@ -60,10 +65,16 @@ describe('spending while tapping', () => {
   it('never takes a balance below zero', async () => {
     await earn(7, 100, 'daily', 'daily:7:1');
     const taps = Array.from({ length: 10 }, () => recordTapBatch(7, randomUUID(), 4, stats));
-    const spends = Array.from({ length: 10 }, (_, i) => spend(7, 30, 'upgrade:test', `upgrade:7:${i}`));
+    const spends = Array.from({ length: 10 }, (_, i) =>
+      spend(7, 30, 'upgrade:test', `upgrade:7:${i}`),
+    );
     const flushes = Array.from({ length: 5 }, () => flushAll());
 
-    const [, paid] = await Promise.all([Promise.all(taps), Promise.all(spends), Promise.all(flushes)]);
+    const [, paid] = await Promise.all([
+      Promise.all(taps),
+      Promise.all(spends),
+      Promise.all(flushes),
+    ]);
     await flushUser(7);
 
     const charged = paid.filter(Boolean).length * 30;

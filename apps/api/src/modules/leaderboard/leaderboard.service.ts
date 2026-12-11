@@ -27,11 +27,17 @@ export async function bumpLeaderboard(telegramId: number, amount: number): Promi
     .exec();
 }
 
-function nameOf(u: { firstName?: string | null; username?: string | null }, fallback: string): string {
+function nameOf(
+  u: { firstName?: string | null; username?: string | null },
+  fallback: string,
+): string {
   return u.firstName ?? u.username ?? fallback;
 }
 
-export async function topPlayers(scope: LeaderboardScope, limit = 100): Promise<LeaderboardEntry[]> {
+export async function topPlayers(
+  scope: LeaderboardScope,
+  limit = 100,
+): Promise<LeaderboardEntry[]> {
   const raw = await redis.zrevrange(keyFor(scope), 0, limit - 1, 'WITHSCORES');
   const rows: { telegramId: number; score: number }[] = [];
   for (let i = 0; i < raw.length; i += 2) {

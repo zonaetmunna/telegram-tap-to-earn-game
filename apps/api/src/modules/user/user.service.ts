@@ -18,11 +18,7 @@ import { earn, getWallet, type Wallet } from '../wallet/wallet.service.js';
 
 /** Find or create the player. On first sight, applies a referral bonus if they
  *  arrived via a `ref_<id>` deep link. Energy starts full because Redis has no state yet. */
-export async function upsertUser(
-  tg: TgUser,
-  startParam?: string,
-  ip?: string,
-): Promise<UserDoc> {
+export async function upsertUser(tg: TgUser, startParam?: string, ip?: string): Promise<UserDoc> {
   const existing = await User.findOne({ telegramId: tg.id });
   if (existing) {
     existing.username = tg.username ?? existing.username;

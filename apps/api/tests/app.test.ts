@@ -7,7 +7,9 @@ import { flushAll } from '../src/modules/tap/tap-flush.service.js';
 const app = createApp();
 
 async function login(id: number, firstName: string): Promise<string> {
-  const res = await request(app).post('/auth/telegram').send({ devUser: { id, first_name: firstName } });
+  const res = await request(app)
+    .post('/auth/telegram')
+    .send({ devUser: { id, first_name: firstName } });
   expect(res.status).toBe(200);
   return res.body.token as string;
 }

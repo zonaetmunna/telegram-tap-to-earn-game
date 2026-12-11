@@ -79,8 +79,10 @@ export function dailyPreview(
   const canClaim = last === null || today > last;
   let streak: number;
   if (last === null) streak = 1;
-  else if (today === last) streak = currentStreak; // already claimed today
-  else if (today - last === 1) streak = currentStreak + 1; // consecutive day
+  else if (today === last)
+    streak = currentStreak; // already claimed today
+  else if (today - last === 1)
+    streak = currentStreak + 1; // consecutive day
   else streak = 1; // missed a day → reset
   const idx = Math.min(Math.max(streak - 1, 0), rewards.length - 1);
   return { canClaim, streak, nextReward: rewards[idx] ?? 0 };

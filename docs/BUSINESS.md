@@ -9,7 +9,7 @@ The game (tap loop, boosts, referrals, daily/streak, tasks, leaderboard, admin) 
 - ❌ **Rewarded video ads** (Adsgram / Monetag) — "watch ad → +energy/coins" ← **building now (Phase A)**
 - ❌ Interstitial + banner ads
 - ❌ Offerwall (complete partner offers → coins; you get CPA)
-- ⚠️ **Sponsored tasks** — charge advertisers to place tasks *(task system built; no advertiser billing / real verification yet)*
+- ⚠️ **Sponsored tasks** — charge advertisers to place tasks _(task system built; no advertiser billing / real verification yet)_
 - ❌ Sponsored events / branded skins · cross-promotion network
 
 ### In-app purchases (real money)
@@ -33,7 +33,7 @@ The game (tap loop, boosts, referrals, daily/streak, tasks, leaderboard, admin) 
 ## 3. Retention (→ more ad/IAP revenue)
 
 - ✅ Daily reward + streak · ✅ Leagues → ❌ league rewards, ❌ streak-freeze (paid)
-- ⚠️ **Re-engagement push** ("energy full", "daily ready") *(bot + broadcast built; no auto-triggers)*
+- ⚠️ **Re-engagement push** ("energy full", "daily ready") _(bot + broadcast built; no auto-triggers)_
 - ❌ Daily combo/cipher · spin wheel / lucky box · weekly missions · seasonal events · achievements
 
 ## 4. Protect the economy
@@ -44,12 +44,12 @@ The game (tap loop, boosts, referrals, daily/streak, tasks, leaderboard, admin) 
 
 ## 5. Run the business
 
-- ⚠️ Analytics (DAU/MAU, ARPU/ARPPU, retention, LTV, funnels) *(only basic totals now)*
+- ⚠️ Analytics (DAU/MAU, ARPU/ARPPU, retention, LTV, funnels) _(only basic totals now)_
 - ❌ A/B testing · support/tickets + community · **ToS/Privacy/age-gate** · **localization** · prod deploy + monitoring
 
 ## Flywheel
 
-**Referrals + ads → users → daily/leagues/events → retained → ads + IAP + sponsored → reinvest.** The token *amplifies* traction; it doesn't create it.
+**Referrals + ads → users → daily/leagues/events → retained → ads + IAP + sponsored → reinvest.** The token _amplifies_ traction; it doesn't create it.
 
 ## Build sequence
 

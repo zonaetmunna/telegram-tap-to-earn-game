@@ -76,10 +76,7 @@ export function FriendsScreen() {
         </p>
       ) : (
         friends.map((f) => (
-          <div
-            key={f.telegramId}
-            className="flex items-center gap-3 rounded-xl border bg-card p-3"
-          >
+          <div key={f.telegramId} className="flex items-center gap-3 rounded-xl border bg-card p-3">
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-secondary">
               <Users className="h-4 w-4" />
             </div>

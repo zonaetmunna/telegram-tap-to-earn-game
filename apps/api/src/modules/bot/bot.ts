@@ -45,7 +45,9 @@ function registerHandlers(b: Bot): void {
 
 export async function startBot(): Promise<void> {
   if (!bot) {
-    console.warn('BOT_TOKEN is not set, so the Telegram bot is disabled. Get a token from @BotFather to enable it.');
+    console.warn(
+      'BOT_TOKEN is not set, so the Telegram bot is disabled. Get a token from @BotFather to enable it.',
+    );
     return;
   }
 

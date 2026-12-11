@@ -96,8 +96,14 @@ export async function claimTier(
 
   if (track === 'premium') {
     if (!user.bpPremium) return { ok: false, error: 'Premium pass required' };
-    if ((user.bpClaimedPremium ?? []).includes(level)) return { ok: false, error: 'Already claimed' };
-    await earn(user.telegramId, tier.premium, 'battlepass', claimKey(user, season, 'premium', level));
+    if ((user.bpClaimedPremium ?? []).includes(level))
+      return { ok: false, error: 'Already claimed' };
+    await earn(
+      user.telegramId,
+      tier.premium,
+      'battlepass',
+      claimKey(user, season, 'premium', level),
+    );
     user.bpClaimedPremium = [...(user.bpClaimedPremium ?? []), level];
     await user.save();
     return { ok: true, reward: tier.premium };

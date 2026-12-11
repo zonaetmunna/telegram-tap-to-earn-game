@@ -41,7 +41,13 @@ export async function recordTapBatch(
 export async function readEnergy(telegramId: number, stats: EffectiveStats): Promise<number> {
   const [energy, energyAt] = await redis.hmget(stateKey(telegramId), 'energy', 'energy_at');
   if (energy === null || energyAt === null) return stats.maxEnergy;
-  return computeEnergyNow(Number(energy), Number(energyAt), stats.maxEnergy, stats.regenPerSec, Date.now());
+  return computeEnergyNow(
+    Number(energy),
+    Number(energyAt),
+    stats.maxEnergy,
+    stats.regenPerSec,
+    Date.now(),
+  );
 }
 
 export async function refillEnergy(telegramId: number, maxEnergy: number): Promise<void> {

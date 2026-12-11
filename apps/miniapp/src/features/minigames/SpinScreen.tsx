@@ -31,7 +31,9 @@ export function SpinScreen({ onClose }: { onClose: () => void }) {
       setRotation((prev) => Math.ceil(prev / 360) * 360 + target);
       window.setTimeout(() => {
         setState(state);
-        setResult(prize.kind === 'energy' ? '⚡ Full energy!' : `+${formatNumber(prize.amount)} coins!`);
+        setResult(
+          prize.kind === 'energy' ? '⚡ Full energy!' : `+${formatNumber(prize.amount)} coins!`,
+        );
         setSpinning(false);
       }, 4200);
     } catch (e) {

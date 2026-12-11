@@ -46,7 +46,12 @@ export async function earn(
   idempotencyKey: string,
 ): Promise<boolean> {
   if (amount <= 0) return false;
-  const { applied } = await credit(ledger, { to: userAccount(telegramId), amount, reason, idempotencyKey });
+  const { applied } = await credit(ledger, {
+    to: userAccount(telegramId),
+    amount,
+    reason,
+    idempotencyKey,
+  });
   if (applied) await bumpLeaderboard(telegramId, amount);
   return applied;
 }
@@ -80,13 +85,25 @@ export async function adjustBalance(telegramId: number, delta: number): Promise<
   const account = userAccount(telegramId);
   const idempotencyKey = `admin:${randomUUID()}`;
   if (delta > 0) {
-    await credit(ledger, { to: account, amount: delta, reason: 'admin', idempotencyKey, countAsEarned: false });
+    await credit(ledger, {
+      to: account,
+      amount: delta,
+      reason: 'admin',
+      idempotencyKey,
+      countAsEarned: false,
+    });
     return;
   }
   const { balance } = await getBalance(ledger, account);
   const amount = Math.min(-delta, balance);
   if (amount > 0) {
-    await transfer(ledger, { from: account, to: SINK_ACCOUNT, amount, reason: 'admin', idempotencyKey });
+    await transfer(ledger, {
+      from: account,
+      to: SINK_ACCOUNT,
+      amount,
+      reason: 'admin',
+      idempotencyKey,
+    });
   }
 }
 

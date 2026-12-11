@@ -31,7 +31,12 @@ export function Avatar({
 
   if (photoUrl) {
     return (
-      <img src={photoUrl} alt="" style={dims} className={cn('rounded-full object-cover', className)} />
+      <img
+        src={photoUrl}
+        alt=""
+        style={dims}
+        className={cn('rounded-full object-cover', className)}
+      />
     );
   }
 

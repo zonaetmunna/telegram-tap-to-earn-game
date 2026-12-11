@@ -42,7 +42,11 @@ export async function listTasks(user: UserDoc): Promise<Task[]> {
     icon: t.icon,
     isActive: t.isActive,
     sponsor: t.sponsor || undefined,
-    status: claimed.has(String(t._id)) ? 'claimed' : isDone(t, user, totalEarned) ? 'done' : 'pending',
+    status: claimed.has(String(t._id))
+      ? 'claimed'
+      : isDone(t, user, totalEarned)
+        ? 'done'
+        : 'pending',
   }));
 }
 
@@ -50,8 +54,7 @@ export type TaskClaim = ClaimResult | { error: string };
 
 export async function claimTask(user: UserDoc, taskId: string): Promise<TaskClaim> {
   const t = (await TaskModel.findById(taskId).lean()) as unknown as
-    | (TaskLean & { _id: unknown })
-    | null;
+    (TaskLean & { _id: unknown }) | null;
   if (!t || !t.isActive) return { error: 'Task not found' };
 
   const claimed = (user.claimedTasks ?? []).map(String);

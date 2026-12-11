@@ -15,7 +15,6 @@ export default function App() {
   useTelegramTheme();
   const status = useBootstrap();
   if (status === 'loading') return <Center>Loading…</Center>;
-  if (status === 'error')
-    return <Center>Couldn’t connect. Is the API running on :4000?</Center>;
+  if (status === 'error') return <Center>Couldn’t connect. Is the API running on :4000?</Center>;
   return <Shell />;
 }

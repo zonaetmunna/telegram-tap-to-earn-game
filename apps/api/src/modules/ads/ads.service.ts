@@ -18,7 +18,12 @@ export async function grantAdReward(user: UserDoc, type: AdRewardType): Promise<
   const prev = user.adUsage;
   const usage =
     prev && prev.dayKey === today
-      ? { dayKey: today, energy: prev.energy ?? 0, coins: prev.coins ?? 0, lastAt: prev.lastAt ?? null }
+      ? {
+          dayKey: today,
+          energy: prev.energy ?? 0,
+          coins: prev.coins ?? 0,
+          lastAt: prev.lastAt ?? null,
+        }
       : { dayKey: today, energy: 0, coins: 0, lastAt: prev?.lastAt ?? null };
 
   if (usage.lastAt && now - new Date(usage.lastAt).getTime() < config.ads.cooldownSec * 1000) {

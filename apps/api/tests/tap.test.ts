@@ -3,7 +3,12 @@ import type { EffectiveStats } from '@tap/shared';
 import { describe, expect, it } from 'vitest';
 import { recordTapBatch, unflushedCoins } from '../src/modules/tap/tap.service.js';
 
-const stats: EffectiveStats = { coinsPerTap: 2, maxEnergy: 1000, regenPerSec: 3, autoFarmPerSec: 0 };
+const stats: EffectiveStats = {
+  coinsPerTap: 2,
+  maxEnergy: 1000,
+  regenPerSec: 3,
+  autoFarmPerSec: 0,
+};
 // TAP_MAX_PER_SEC=15 and TAP_BURST_SEC=3 in vitest.config.ts.
 const BUCKET = 45;
 

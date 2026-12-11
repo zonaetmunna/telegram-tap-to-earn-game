@@ -69,11 +69,21 @@ export async function getAnalytics(days = 14) {
     await Promise.all([
       User.aggregate<{ _id: number; v: number }>([
         { $match: { createdAt: { $gte: since } } },
-        { $group: { _id: { $floor: { $divide: [{ $toLong: '$createdAt' }, DAY_MS] } }, v: { $sum: 1 } } },
+        {
+          $group: {
+            _id: { $floor: { $divide: [{ $toLong: '$createdAt' }, DAY_MS] } },
+            v: { $sum: 1 },
+          },
+        },
       ]),
       Purchase.aggregate<{ _id: number; v: number }>([
         { $match: { createdAt: { $gte: since } } },
-        { $group: { _id: { $floor: { $divide: [{ $toLong: '$createdAt' }, DAY_MS] } }, v: { $sum: '$stars' } } },
+        {
+          $group: {
+            _id: { $floor: { $divide: [{ $toLong: '$createdAt' }, DAY_MS] } },
+            v: { $sum: '$stars' },
+          },
+        },
       ]),
       DailyActivity.aggregate<{ _id: number; v: number }>([
         { $match: { day: { $gte: today - days + 1 } } },

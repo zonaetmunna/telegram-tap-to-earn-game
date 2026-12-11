@@ -2,16 +2,16 @@
 
 ## Parts
 
-| Part | What it does |
-| --- | --- |
-| `apps/miniapp` | The game inside Telegram. Shows taps instantly, sends them to the API in batches. |
-| `apps/admin` | Admin panel: users, economy config, tasks, broadcast, leaderboard. |
-| `apps/api` | Express API and the grammY bot in one process. Owns every game rule. |
-| `packages/shared` | Zod schemas, types and the pure game math used by the API and both frontends. |
+| Part              | What it does                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `apps/miniapp`    | The game inside Telegram. Shows taps instantly, sends them to the API in batches.             |
+| `apps/admin`      | Admin panel: users, economy config, tasks, broadcast, leaderboard.                            |
+| `apps/api`        | Express API and the grammY bot in one process. Owns every game rule.                          |
+| `packages/shared` | Zod schemas, types and the pure game math used by the API and both frontends.                 |
 | `packages/ledger` | Drizzle schema, SQL migrations and the ledger functions (`credit`, `transfer`, `getBalance`). |
-| MongoDB | Player profiles, upgrade levels, tasks, clans, battle pass progress, game config. |
-| PostgreSQL | The coin ledger: `accounts` and `ledger_entries`. |
-| Redis | Tap token buckets, energy, pending coins, leaderboards. |
+| MongoDB           | Player profiles, upgrade levels, tasks, clans, battle pass progress, game config.             |
+| PostgreSQL        | The coin ledger: `accounts` and `ledger_entries`.                                             |
+| Redis             | Tap token buckets, energy, pending coins, leaderboards.                                       |
 
 ## Folder map
 

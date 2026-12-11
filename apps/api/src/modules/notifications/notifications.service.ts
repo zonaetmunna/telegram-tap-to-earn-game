@@ -80,7 +80,8 @@ export function startReengagementJob(): void {
   setInterval(() => {
     void runReengagement()
       .then((r) => {
-        if (r.energy || r.daily) console.log(`re-engagement: ${r.energy} energy · ${r.daily} daily`);
+        if (r.energy || r.daily)
+          console.log(`re-engagement: ${r.energy} energy · ${r.daily} daily`);
       })
       .catch((e) => console.error('re-engagement error:', e));
   }, INTERVAL_MS);

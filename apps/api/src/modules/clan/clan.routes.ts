@@ -30,7 +30,11 @@ clanRouter.post('/', async (req: AuthedRequest, res) => {
     res.status(404).json({ error: 'User not found' });
     return;
   }
-  const result = await createClan(user, String(req.body?.name ?? ''), String(req.body?.emoji ?? ''));
+  const result = await createClan(
+    user,
+    String(req.body?.name ?? ''),
+    String(req.body?.emoji ?? ''),
+  );
   if (!result.ok) {
     res.status(400).json({ error: result.error });
     return;

@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import {
-  BatteryCharging,
-  MousePointerClick,
-  Tractor,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
+import { BatteryCharging, MousePointerClick, Tractor, Zap, type LucideIcon } from 'lucide-react';
 import type { UpgradeKey } from '@tap/shared';
 import { formatNumber as fmt } from '@/shared/lib/format';
 import { useGame } from '@/shared/store/game.store';
@@ -57,9 +51,7 @@ export function BoostsScreen() {
                 {m.name} <span className="text-xs text-muted-foreground">Lv {u.level}</span>
               </div>
               <div className="truncate text-xs text-muted-foreground">
-                {u.maxed
-                  ? 'Maxed out'
-                  : `${m.desc(u.value)} → ${m.desc(u.nextValue ?? u.value)}`}
+                {u.maxed ? 'Maxed out' : `${m.desc(u.value)} → ${m.desc(u.nextValue ?? u.value)}`}
               </div>
             </div>
             <Button

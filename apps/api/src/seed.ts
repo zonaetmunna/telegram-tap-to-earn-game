@@ -8,9 +8,30 @@ import { hashPassword } from './common/security.js';
 import { saveConfig } from './modules/game-config/game-config.service.js';
 
 const SAMPLE_TASKS = [
-  { title: 'Join our channel', type: 'link', target: 'https://t.me/telegram', reward: 5000, icon: '📢', sortOrder: 1 },
-  { title: 'Invite 3 friends', type: 'invite', target: '3', reward: 25000, icon: '🤝', sortOrder: 2 },
-  { title: 'Reach 10,000 coins', type: 'balance', target: '10000', reward: 5000, icon: '🎯', sortOrder: 3 },
+  {
+    title: 'Join our channel',
+    type: 'link',
+    target: 'https://t.me/telegram',
+    reward: 5000,
+    icon: '📢',
+    sortOrder: 1,
+  },
+  {
+    title: 'Invite 3 friends',
+    type: 'invite',
+    target: '3',
+    reward: 25000,
+    icon: '🤝',
+    sortOrder: 2,
+  },
+  {
+    title: 'Reach 10,000 coins',
+    type: 'balance',
+    target: '10000',
+    reward: 5000,
+    icon: '🎯',
+    sortOrder: 3,
+  },
 ];
 
 async function seed(): Promise<void> {

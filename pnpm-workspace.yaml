@@ -1,6 +1,6 @@
 packages:
-  - "apps/*"
-  - "packages/*"
+  - 'apps/*'
+  - 'packages/*'
 
 # esbuild (used by Vite + tsx) is trusted — allow its install script to run.
 allowBuilds:

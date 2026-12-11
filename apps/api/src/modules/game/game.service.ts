@@ -24,9 +24,7 @@ export async function applyTapBatch(user: UserDoc, batch: TapRequest): Promise<T
   return recordTapBatch(user.telegramId, batch.batchId, batch.taps, stats);
 }
 
-export type UpgradeResult =
-  | { ok: true; state: GameState }
-  | { ok: false; error: string };
+export type UpgradeResult = { ok: true; state: GameState } | { ok: false; error: string };
 
 /** Buy the next level of an upgrade (server validates cost). */
 export async function buyUpgrade(user: UserDoc, key: UpgradeKey): Promise<UpgradeResult> {
@@ -67,7 +65,8 @@ export async function collectOffline(user: UserDoc): Promise<number> {
   return earned;
 }
 
-export type SpinResult = { ok: true; index: number; state: GameState } | { ok: false; error: string };
+export type SpinResult =
+  { ok: true; index: number; state: GameState } | { ok: false; error: string };
 
 /** Daily free spin — weighted random prize, once per day (server-authoritative). */
 export async function spin(user: UserDoc): Promise<SpinResult> {
@@ -101,8 +100,7 @@ export async function spin(user: UserDoc): Promise<SpinResult> {
 }
 
 export type DailyClaim =
-  | { ok: true; reward: number; day: number; state: GameState }
-  | { ok: false; error: string };
+  { ok: true; reward: number; day: number; state: GameState } | { ok: false; error: string };
 
 export async function claimDaily(user: UserDoc): Promise<DailyClaim> {
   const config = await getConfig();
@@ -115,10 +113,20 @@ export async function claimDaily(user: UserDoc): Promise<DailyClaim> {
   );
   if (!preview.canClaim) return { ok: false, error: 'Already claimed today' };
 
-  await earn(user.telegramId, preview.nextReward, 'daily', `daily:${user.telegramId}:${dayNumber(now)}`);
+  await earn(
+    user.telegramId,
+    preview.nextReward,
+    'daily',
+    `daily:${user.telegramId}:${dayNumber(now)}`,
+  );
   user.dailyStreak = preview.streak;
   user.lastDailyAt = new Date(now);
   await user.save();
 
-  return { ok: true, reward: preview.nextReward, day: preview.streak, state: await buildGameState(user) };
+  return {
+    ok: true,
+    reward: preview.nextReward,
+    day: preview.streak,
+    state: await buildGameState(user),
+  };
 }

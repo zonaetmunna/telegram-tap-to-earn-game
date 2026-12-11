@@ -1,6 +1,12 @@
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { InsufficientFundsError, SINK_ACCOUNT, credit, getBalance, transfer } from '../src/index.js';
+import {
+  InsufficientFundsError,
+  SINK_ACCOUNT,
+  credit,
+  getBalance,
+  transfer,
+} from '../src/index.js';
 import { close, db, ledgerHealth, resetLedger } from './db.js';
 
 beforeEach(resetLedger);
@@ -12,7 +18,13 @@ describe('concurrent postings', () => {
 
     const results = await Promise.allSettled(
       Array.from({ length: 25 }, (_, i) =>
-        transfer(db, { from: 'user:1', to: SINK_ACCOUNT, amount: 10, reason: 'upgrade', idempotencyKey: `s${i}` }),
+        transfer(db, {
+          from: 'user:1',
+          to: SINK_ACCOUNT,
+          amount: 10,
+          reason: 'upgrade',
+          idempotencyKey: `s${i}`,
+        }),
       ),
     );
 
@@ -30,7 +42,13 @@ describe('concurrent postings', () => {
     const work = Array.from({ length: 40 }, (_, i) =>
       i % 2 === 0
         ? credit(db, { to: 'user:1', amount: 7, reason: 'taps', idempotencyKey: `c${i}` })
-        : transfer(db, { from: 'user:1', to: SINK_ACCOUNT, amount: 9, reason: 'upgrade', idempotencyKey: `s${i}` }),
+        : transfer(db, {
+            from: 'user:1',
+            to: SINK_ACCOUNT,
+            amount: 9,
+            reason: 'upgrade',
+            idempotencyKey: `s${i}`,
+          }),
     );
     const results = await Promise.allSettled(work);
 

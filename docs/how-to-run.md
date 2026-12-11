@@ -19,13 +19,13 @@ pnpm seed                                 # game config, admin (admin@tap.local 
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | API on :4000, miniapp on :5173, admin on :5174 |
-| `pnpm dev:api` / `pnpm dev:miniapp` / `pnpm dev:admin` | one app only |
-| `pnpm db:migrate` | apply ledger migrations (needs `DATABASE_URL`) |
-| `pnpm --filter @tap/ledger db:generate` | create a migration after changing `packages/ledger/src/schema.ts` |
-| `pnpm typecheck` | typecheck every package |
+| Command                                                | What it does                                                      |
+| ------------------------------------------------------ | ----------------------------------------------------------------- |
+| `pnpm dev`                                             | API on :4000, miniapp on :5173, admin on :5174                    |
+| `pnpm dev:api` / `pnpm dev:miniapp` / `pnpm dev:admin` | one app only                                                      |
+| `pnpm db:migrate`                                      | apply ledger migrations (needs `DATABASE_URL`)                    |
+| `pnpm --filter @tap/ledger db:generate`                | create a migration after changing `packages/ledger/src/schema.ts` |
+| `pnpm typecheck`                                       | typecheck every package                                           |
 
 Outside Telegram the miniapp uses a stable dev identity, so it can be played in a normal browser. Quick API check:
 
@@ -39,19 +39,19 @@ curl -s localhost:4000/leaderboard -H "Authorization: Bearer $TOKEN"
 
 ## Environment (apps/api/.env)
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `4000` | API port |
-| `MONGODB_URI` | local | profiles and game data |
-| `DATABASE_URL` | local | Postgres ledger |
-| `REDIS_URL` | local | taps, energy, leaderboard |
-| `TAP_MAX_PER_SEC` | `15` | sustained taps per second a player may send |
-| `TAP_BURST_SEC` | `3` | seconds of taps the bucket can hold |
-| `TAP_FLUSH_MS` | `2000` | how often pending coins go to the ledger |
-| `JWT_SECRET` | dev value | signs user and admin tokens |
-| `BOT_TOKEN`, `BOT_USERNAME` | empty | Telegram bot; leave empty to run without it |
-| `MINIAPP_URL`, `CORS_ORIGINS` | localhost | bot Play button, allowed origins |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | dev values | admin created by `pnpm seed` |
+| Variable                        | Default    | Purpose                                     |
+| ------------------------------- | ---------- | ------------------------------------------- |
+| `PORT`                          | `4000`     | API port                                    |
+| `MONGODB_URI`                   | local      | profiles and game data                      |
+| `DATABASE_URL`                  | local      | Postgres ledger                             |
+| `REDIS_URL`                     | local      | taps, energy, leaderboard                   |
+| `TAP_MAX_PER_SEC`               | `15`       | sustained taps per second a player may send |
+| `TAP_BURST_SEC`                 | `3`        | seconds of taps the bucket can hold         |
+| `TAP_FLUSH_MS`                  | `2000`     | how often pending coins go to the ledger    |
+| `JWT_SECRET`                    | dev value  | signs user and admin tokens                 |
+| `BOT_TOKEN`, `BOT_USERNAME`     | empty      | Telegram bot; leave empty to run without it |
+| `MINIAPP_URL`, `CORS_ORIGINS`   | localhost  | bot Play button, allowed origins            |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | dev values | admin created by `pnpm seed`                |
 
 Frontends read `VITE_API_URL` (default `http://localhost:4000`).
 
@@ -65,15 +65,15 @@ Render's free Postgres expires after 30 days; use a paid plan or an external dat
 
 ## If something doesn't work
 
-| Symptom | Likely cause and fix |
-| --- | --- |
-| `Fatal startup error: ... ECONNREFUSED 127.0.0.1:6379` | Redis is not running. Start it, or point `REDIS_URL` at a running instance. The API won't start without Redis. |
-| `MongoDB not connected` in the log, requests hang | MongoDB is not running or `MONGODB_URI` is wrong. |
-| `ECONNREFUSED 127.0.0.1:5432` on the first tap flush or reward | Postgres is not running or `DATABASE_URL` is wrong. |
-| `relation "accounts" does not exist` | Ledger migrations weren't applied. Run `pnpm db:migrate` with `DATABASE_URL` set. |
-| `DATABASE_URL is not set` from `db:migrate` | The migrate script doesn't read `apps/api/.env`; pass the variable on the command line. |
-| `Cannot find module '@tap/shared'` or `'@tap/ledger'` | Packages weren't built. Run `pnpm build:packages`. |
-| `EADDRINUSE :::4000` | Something else uses the port. Stop it (`lsof -i :4000`) or set `PORT`. |
-| Balance shown but upgrade says "Not enough coins" | Should not happen, since `spend` flushes pending taps first. If it does, check the API log for `tap flush failed`. |
-| Taps counted lower than tapped | The token bucket dropped them. Raise `TAP_MAX_PER_SEC` or `TAP_BURST_SEC` for testing. |
-| `401 Invalid initData` inside Telegram | `BOT_TOKEN` doesn't match the bot that opened the Mini App. |
+| Symptom                                                        | Likely cause and fix                                                                                               |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Fatal startup error: ... ECONNREFUSED 127.0.0.1:6379`         | Redis is not running. Start it, or point `REDIS_URL` at a running instance. The API won't start without Redis.     |
+| `MongoDB not connected` in the log, requests hang              | MongoDB is not running or `MONGODB_URI` is wrong.                                                                  |
+| `ECONNREFUSED 127.0.0.1:5432` on the first tap flush or reward | Postgres is not running or `DATABASE_URL` is wrong.                                                                |
+| `relation "accounts" does not exist`                           | Ledger migrations weren't applied. Run `pnpm db:migrate` with `DATABASE_URL` set.                                  |
+| `DATABASE_URL is not set` from `db:migrate`                    | The migrate script doesn't read `apps/api/.env`; pass the variable on the command line.                            |
+| `Cannot find module '@tap/shared'` or `'@tap/ledger'`          | Packages weren't built. Run `pnpm build:packages`.                                                                 |
+| `EADDRINUSE :::4000`                                           | Something else uses the port. Stop it (`lsof -i :4000`) or set `PORT`.                                             |
+| Balance shown but upgrade says "Not enough coins"              | Should not happen, since `spend` flushes pending taps first. If it does, check the API log for `tap flush failed`. |
+| Taps counted lower than tapped                                 | The token bucket dropped them. Raise `TAP_MAX_PER_SEC` or `TAP_BURST_SEC` for testing.                             |
+| `401 Invalid initData` inside Telegram                         | `BOT_TOKEN` doesn't match the bot that opened the Mini App.                                                        |

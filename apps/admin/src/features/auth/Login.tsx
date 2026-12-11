@@ -27,7 +27,9 @@ export function Login() {
     <div className="grid min-h-svh place-items-center p-6">
       <form onSubmit={submit} className="w-full max-w-sm space-y-3 rounded-2xl border bg-card p-6">
         <h1 className="text-xl font-bold">🎮 Tap Admin</h1>
-        {err && <div className="rounded-lg bg-destructive/10 p-2 text-sm text-destructive">{err}</div>}
+        {err && (
+          <div className="rounded-lg bg-destructive/10 p-2 text-sm text-destructive">{err}</div>
+        )}
         <input
           className="w-full rounded-lg border bg-background px-3 py-2"
           placeholder="Email"

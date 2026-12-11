@@ -33,7 +33,9 @@ function TierCell({
   onClaim: () => void;
 }) {
   return (
-    <div className={`flex-1 rounded-lg border p-2 text-center ${premium ? 'border-amber-500/40 bg-amber-500/5' : ''}`}>
+    <div
+      className={`flex-1 rounded-lg border p-2 text-center ${premium ? 'border-amber-500/40 bg-amber-500/5' : ''}`}
+    >
       <div className="text-xs font-semibold tabular-nums">🪙 {formatNumber(reward)}</div>
       {claimed ? (
         <div className="mt-1 flex items-center justify-center gap-1 text-xs font-medium text-green-600">
@@ -143,7 +145,10 @@ export function BattlePassScreen({ onClose }: { onClose: () => void }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="h-2.5 overflow-hidden rounded-full bg-secondary">
-                    <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${pct}%` }} />
+                    <div
+                      className="h-full rounded-full bg-brand transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground">
                     {formatNumber(bp.xpIntoLevel)} / {formatNumber(bp.xpPerLevel)} to next level
